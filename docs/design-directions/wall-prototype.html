@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lightbox — the wall (prototype)</title>
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>
+@font-face{font-family:"Libre Franklin";font-weight:400;src:url(fonts/libre-franklin-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:500;src:url(fonts/libre-franklin-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:600;src:url(fonts/libre-franklin-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:700;src:url(fonts/libre-franklin-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:800;src:url(fonts/libre-franklin-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:900;src:url(fonts/libre-franklin-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"Big Shoulders Display";font-weight:100 900;src:url(../../assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2-variations")}
+:root{
+  /* chassis: brushed aluminium, a neutral cool grey (not cream) */
+  --alu:#DCDEE0; --alu-2:#CFD2D5; --alu-edge:#B7BBBF;
+  --panel:#F4F5F6; --white:#FFFFFF;
+  --ink:#161616; --ink-2:#4A4A4A; --mute:#6E7175;
+  /* riso inks: each one means one thing, everywhere */
+  --blue:#3255A4;   /* scene */
+  --pink:#FF48B0;   /* character */
+  --green:#00A95C;  /* place */
+  --yellow:#FFB511; /* note */
+  --f:"Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, monospace;
+  --type:"Courier Prime","Courier New",monospace;
+  --poster:"Big Shoulders Display", "Libre Franklin", sans-serif;
+  --spring:cubic-bezier(.2,1.35,.35,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--alu);color:var(--ink);font:14px/1.45 var(--f);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit}
+
+/* ---------- the device ---------- */
+.app{height:100vh;display:grid;grid-template-rows:72px 1fr;min-width:1100px}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(#E6E8EA,#D6D9DC);border-bottom:1px solid var(--alu-edge)}
+.mark{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--f);letter-spacing:-.03em;margin-right:6px}
+.dots{display:grid;grid-template-columns:repeat(2,7px);gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%}
+.lcd{flex:1;max-width:620px;height:46px;background:#0E0F10;border-radius:7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,.6);display:flex;align-items:center;gap:18px;padding:0 16px;color:#EDEDED;font:500 12px/1 var(--mono)}
+.lcd .proj{color:#fff;font-weight:500;white-space:nowrap}
+.lcd .acts{display:flex;gap:12px;flex:1}
+.lcd .act{display:flex;flex-direction:column;gap:5px}
+.lcd .act span{font-size:10.5px;color:#9A9DA1;white-space:nowrap}
+.lcd .act.done span{color:#fff}
+.seg{display:flex;gap:2px}
+.seg b{width:9px;height:6px;border-radius:1px;background:#2A2C2F;transition:background .25s}
+.seg b.on{background:#EDEDED}
+.lcd .act.done .seg b{background:var(--green)}
+.lcd .count{font:700 26px/1 var(--poster);letter-spacing:.01em;color:#fff;min-width:64px;text-align:right}
+.lcd .count small{font:500 11px var(--mono);color:#9A9DA1;margin-left:2px}
+.keys{display:flex;gap:8px;margin-left:auto}
+.key{position:relative;height:46px;min-width:64px;padding:0 14px 0 12px;border:0;border-radius:8px;background:linear-gradient(#FAFAFA,#E9EBEC);box-shadow:0 1px 0 #fff inset,0 0 0 1px var(--alu-edge),0 2px 0 var(--alu-edge),0 3px 6px rgba(0,0,0,.08);font:600 12.5px/1 var(--f);text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:5px;transition:transform .06s,box-shadow .06s}
+.key small{font:500 10.5px/1 var(--mono);color:var(--mute)}
+.key:active,.key.down{transform:translateY(2px);box-shadow:0 1px 0 #fff inset,0 0 0 1px var(--alu-edge),0 0 0 var(--alu-edge)}
+.key .led{position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#C5C8CB}
+.key.on .led{background:var(--green);box-shadow:0 0 6px var(--green)}
+.key.dark{background:linear-gradient(#2A2B2D,#161616);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 0 0 1px #000,0 2px 0 #000,0 3px 6px rgba(0,0,0,.2)}
+.key.dark small{color:#A9ACAF}
+
+/* ---------- three panels ---------- */
+.main{display:grid;grid-template-columns:268px 1fr 300px;min-height:0}
+.deck,.insp{background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.deck{border-right:1px solid var(--alu-edge)}
+.insp{border-left:1px solid var(--alu-edge)}
+.ph{display:flex;align-items:baseline;gap:8px;padding:16px 16px 10px;font:700 15px/1 var(--f)}
+.ph small{font:500 11.5px var(--mono);color:var(--mute)}
+.ph .sp{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:0 16px 12px;font:500 11.5px/1 var(--f);color:var(--ink-2);border-bottom:1px solid var(--alu-2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.pile{flex:1;overflow:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:8px}
+.pile .card{height:76px;flex:none}
+.pile:empty::after{content:"deck is empty";font:500 12px var(--mono);color:var(--mute);padding:8px 0}
+
+.wall{background:var(--white);overflow:auto;padding:18px 22px 24px;position:relative;
+  background-image:radial-gradient(circle at 1px 1px,#E3E5E7 1px,transparent 1.2px);background-size:16px 16px}
+.wall-head{display:flex;align-items:flex-end;gap:16px;margin:0 0 14px}
+.wall-head h1{margin:0;font:800 34px/1 var(--f);letter-spacing:-.03em}
+.wall-head p{margin:0 0 3px;color:var(--ink-2);font-size:13.5px;max-width:52ch}
+.lane{position:relative;display:grid;grid-template-columns:104px repeat(6,minmax(0,1fr));gap:9px;padding:10px 0 12px;border-top:1.5px solid var(--ink)}
+.lane-label{display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.lane-label b{font:800 14px/1.1 var(--f)}
+.lane-label small{font:500 12px/1.2 var(--f);color:var(--mute)}
+.lane-label .lock{margin-top:6px;display:inline-flex;align-items:center;gap:5px;font:600 10.5px/1 var(--mono);color:var(--mute)}
+.lane-label .lock i{width:8px;height:8px;border-radius:50%;background:#D0D3D6}
+.lane.locked .lane-label .lock{color:var(--ink)}
+.lane.locked .lane-label .lock i{background:var(--green)}
+.slot{position:relative;height:104px;border:1.5px dashed #C3C6CA;border-radius:4px;transition:border-color .12s,background .12s}
+.slot.over{border-color:var(--ink);border-style:solid;background:rgba(22,22,22,.04)}
+.slot:has(.card){border-color:transparent}
+.slot .card{position:absolute;inset:0}
+
+/* ---------- cards ---------- */
+.card{--k:var(--blue);position:relative;background:var(--white);border:1px solid var(--ink);border-radius:3px;padding:13px 9px 8px 10px;font:11px/1.35 var(--type);color:var(--ink);cursor:grab;overflow:hidden;touch-action:none;transition:box-shadow .15s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--k)}
+.card .g{position:absolute;right:7px;top:10px;width:10px;height:10px}
+.card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;margin:0 14px 3px 0}
+.card span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink-2)}
+.card:hover{box-shadow:0 0 0 1px var(--ink)}
+.card.sel{box-shadow:0 0 0 3px var(--ink)}
+.card.t-char{--k:var(--pink)} .card.t-place{--k:var(--green)} .card.t-note{--k:var(--yellow)}
+.card.dragging{position:fixed!important;z-index:50;cursor:grabbing;box-shadow:0 18px 30px -12px rgba(0,0,0,.45),0 0 0 1px var(--ink);pointer-events:none}
+
+/* ---------- inspector ---------- */
+.insp .body{padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.big{position:relative;background:#fff;border:1px solid var(--ink);border-radius:3px;padding:18px 14px 14px;font:13px/1.5 var(--type);min-height:120px}
+.big::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--k,var(--blue))}
+.big b{display:block;margin-bottom:6px}
+.pic{height:150px;border:1px solid var(--ink);border-radius:3px;background-size:cover;background-position:center;position:relative;overflow:hidden}
+.pic::after{content:"";position:absolute;inset:0;background:var(--k,var(--blue));mix-blend-mode:screen;opacity:.0}
+.facts{font-size:13px;color:var(--ink-2)}
+.facts div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--alu-2)}
+.facts b{color:var(--ink);font-weight:700}
+.hint{font:500 11.5px/1.5 var(--mono);color:var(--mute);margin-top:auto}
+.hint kbd{font:600 11px var(--mono);color:var(--ink);border:1px solid var(--alu-edge);border-bottom-width:2px;border-radius:3px;padding:1px 5px;background:#fff}
+.write{height:52px;border:0;border-radius:8px;cursor:pointer;font:700 15px/1 var(--f)}
+
+/* ---------- riso: the moments ---------- */
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.05'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.stamp{position:absolute;left:104px;right:0;top:8px;bottom:10px;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
+.stamp .ink{position:absolute;inset:0;background:var(--c);mix-blend-mode:multiply;opacity:.9}
+.stamp .words{position:relative;white-space:nowrap;font:900 76px/.85 var(--poster);text-transform:uppercase;letter-spacing:.01em}
+.stamp .words span{position:absolute;inset:0;mix-blend-mode:multiply}
+.stamp .words .a{color:var(--blue)} .stamp .words .b{color:var(--pink);transform:translate(4px,3px)}
+.stamp .words .base{visibility:hidden}
+
+.poster{position:fixed;inset:0;z-index:80;background:#F7F7F5;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+.poster.show{display:flex}
+.poster .shape{position:absolute;mix-blend-mode:multiply}
+.poster h2{position:relative;margin:0;font:900 min(15vw,190px)/.82 var(--poster);text-transform:uppercase;text-align:center;letter-spacing:-.005em}
+.poster h2 span{display:block;position:relative}
+.poster h2 .l1{color:var(--blue)}
+.poster h2 .l2{color:var(--pink);mix-blend-mode:multiply;margin-top:-.16em;transform:translate(6px,4px)}
+.poster p{position:relative;margin:28px 0 26px;font:600 18px/1.4 var(--f);text-align:center}
+.poster .row{position:relative;display:flex;gap:10px}
+.poster .key{min-width:180px;height:54px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="mark"><div class="dots"><i style="background:var(--blue)"></i><i style="background:var(--pink)"></i><i style="background:var(--green)"></i><i style="background:var(--yellow)"></i></div>lightbox</div>
+    <div class="lcd" id="lcd"></div>
+    <div class="keys">
+      <button class="key on" id="k-sound"><span class="led"></span>sound<small>s</small></button>
+      <button class="key" id="k-fill"><span class="led"></span>break the dam<small>f</small></button>
+      <button class="key" id="k-reset"><span class="led"></span>reset<small>r</small></button>
+      <button class="key dark" id="k-write">write scene<small>↵</small></button>
+    </div>
+  </header>
+  <div class="main">
+    <aside class="deck">
+      <div class="ph">deck<small id="deck-count"></small></div>
+      <div class="legend"><span><svg width="10" height="10"><rect width="10" height="10" fill="#3255A4"/></svg>scene</span><span><svg width="10" height="10"><circle cx="5" cy="5" r="5" fill="#FF48B0"/></svg>character</span><span><svg width="10" height="10"><path d="M5 0L10 10H0z" fill="#00A95C"/></svg>place</span><span><svg width="10" height="10"><path d="M4 0h2v4h4v2H6v4H4V6H0V4h4z" fill="#FFB511"/></svg>note</span></div>
+      <div class="pile" id="pile"></div>
+    </aside>
+    <main class="wall" id="wall">
+      <div class="wall-head"><h1>Sweet Drift</h1><p>A candy maker finds the sugar she spins can hold memories. Drag cards from the deck onto the wall. Fill an act to lock it.</p></div>
+      <div id="lanes"></div>
+    </main>
+    <aside class="insp">
+      <div class="ph">card</div>
+      <div class="body" id="insp"></div>
+    </aside>
+  </div>
+</div>
+
+<div class="poster" id="poster">
+  <div class="grain"></div>
+  <svg class="shape" style="left:-6vw;top:8vh" width="38vw" height="38vw" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FFB511" opacity=".85"/></svg>
+  <svg class="shape" style="right:-4vw;bottom:-8vh" width="34vw" height="34vw" viewBox="0 0 100 100"><rect width="100" height="100" fill="#00A95C" opacity=".75"/></svg>
+  <h2><span class="l1">The dam</span><span class="l2">broke.</span></h2>
+  <p>All 24 cards of Sweet Drift are on the wall. Time to write.</p>
+  <div class="row"><button class="key dark" id="p-write">write scene 1<small>↵</small></button><button class="key" id="p-back">keep shuffling<small>esc</small></button></div>
+</div>
+
+<script>
+/* ---------------- data ---------------- */
+const CARDS = [
+ ['scene','INT. CONFECTIONERY — NIGHT','Copper pans cool. Maya spins the first cone.','copper'],
+ ['scene','EXT. HARBOUR ROAD — CONTINUOUS','She hides what the sugar can do.','harbour'],
+ ['scene','INT. MAYA’S FLAT — LATER','The cone is still warm on the sill.','shopfront'],
+ ['char','MAYA, ALONE','She tastes it. A memory that isn’t hers.','maya'],
+ ['scene','INT. CONFECTIONERY — DAY','Her mother’s recipe book. One page glued shut.','copper'],
+ ['place','THE HARBOUR','Fog and sodium lamps. Where memories wash up.','harbour'],
+ ['scene','EXT. PIER — DAWN','Tomas tastes it. He remembers a summer he never had.','pier'],
+ ['place','THE MARKET','She sells memories by the cone.','shopfront'],
+ ['scene','INT. SHOP — NIGHT','A stranger asks for his wife back.','shopfront'],
+ ['char','TOMAS','He wants the sugar for himself.','pier'],
+ ['scene','EXT. MARKET — DAY','A queue around the block.','sugar'],
+ ['note','MIDPOINT','The sugar starts taking, not keeping.','sugar'],
+ ['scene','INT. FLAT — NIGHT','Maya forgets her mother’s face.','maya'],
+ ['scene','INT. SHOP — DAY','Tomas spins his own batch. It comes out black.','copper'],
+ ['char','THE STRANGER','He comes back. He remembers too much now.','shopfront'],
+ ['scene','EXT. HARBOUR — STORM','The shop sign is torn away.','harbour'],
+ ['note','ALL IS LOST','She can’t remember why she started.','sugar'],
+ ['scene','INT. CONFECTIONERY — NIGHT','The glued page. She steams it open.','copper'],
+ ['scene','INT. CONFECTIONERY — DAWN','One last batch.','sugar'],
+ ['scene','EXT. PIER — DAY','She gives Tomas his summer back.','pier'],
+ ['char','MAYA','Chooses to forget the sugar.','maya'],
+ ['scene','EXT. MARKET — DAY','The queue is gone.','shopfront'],
+ ['note','ENDING','She gives the last cone away.','sugar'],
+ ['scene','INT. SHOP — NIGHT','Copper pans cool. Someone new knocks.','copper'],
+].map((c,i)=>({id:'c'+i,type:c[0],title:c[1],line:c[2],img:c[3]}));
+const ACTS=[['act one','setup'],['act two-a','fun and games'],['act two-b','things fall apart'],['act three','resolution']];
+const SLOTS=6;
+const START={0:[0,1,2,3,null,null],1:[6,7,null,8,null,null],2:[null,11,null,null,null,null],3:[null,null,22,null,null,null]};
+const DECK_ORDER=[4,5,9,10,12,13,14,15,16,17,18,19,20,21,23];
+const GLYPH={scene:'<rect width="10" height="10" fill="#3255A4"/>',char:'<circle cx="5" cy="5" r="5" fill="#FF48B0"/>',place:'<path d="M5 0L10 10H0z" fill="#00A95C"/>',note:'<path d="M4 0h2v4h4v2H6v4H4V6H0V4h4z" fill="#FFB511"/>'};
+const KEYC={scene:'var(--blue)',char:'var(--pink)',place:'var(--green)',note:'var(--yellow)'};
+const TNAME={scene:'scene',char:'character',place:'place',note:'note'};
+const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+
+/* ---------------- sound: synthesized, no files ---------------- */
+let soundOn=true, ac=null;
+function ctx(){ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; }
+function tick(freq=2200,dur=.025,vol=.18,q=6){ if(!soundOn) return; const a=ctx(),t=a.currentTime;
+  const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const s=a.createBufferSource(); s.buffer=b; const f=a.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; const g=a.createGain(); g.gain.value=vol; s.connect(f).connect(g).connect(a.destination); s.start(t); }
+function tone(freq,at,dur,vol=.08,type='triangle'){ if(!soundOn) return; const a=ctx(),t=a.currentTime+at; const o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.02); }
+const sfx={
+  pick(){ tick(900,.02,.12); },
+  snap(){ tick(2600,.018,.22); setTimeout(()=>tick(1300,.03,.18),38); },
+  back(){ tick(700,.03,.1); },
+  lock(){ if(!soundOn) return; const a=ctx(),t=a.currentTime; const o=a.createOscillator(),g=a.createGain(); o.type='sine'; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(48,t+.35); g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.0001,t+.45); o.connect(g).connect(a.destination); o.start(t); o.stop(t+.5); tick(500,.06,.25,2); [392,494,587].forEach((f,i)=>tone(f,.08+i*.07,.5,.06)); },
+  dam(){ [262,330,392,523,659,784].forEach((f,i)=>tone(f,i*.09,1.1,.07)); setTimeout(()=>sfx.lock(),40); }
+};
+
+/* ---------------- state ---------------- */
+let wall, deck, locked, selected=null;
+function reset(){ wall=ACTS.map((_,a)=>START[a].map(i=>i==null?null:CARDS[i].id)); deck=DECK_ORDER.map(i=>CARDS[i].id); locked=ACTS.map(()=>false); selected=wall[0][1]; build(); }
+
+/* ---------------- render ---------------- */
+const $=s=>document.querySelector(s);
+function cardEl(id){ const c=byId[id]; const el=document.createElement('div'); el.className='card t-'+c.type; el.dataset.id=id;
+  el.innerHTML=`<svg class="g" viewBox="0 0 10 10">${GLYPH[c.type]}</svg><b>${c.title}</b><span>${c.line}</span>`;
+  el.addEventListener('pointerdown',startDrag); return el; }
+function build(){
+  const lanes=$('#lanes'); lanes.innerHTML='';
+  ACTS.forEach(([name,sub],a)=>{ const lane=document.createElement('div'); lane.className='lane'+(locked[a]?' locked':''); lane.dataset.a=a;
+    lane.innerHTML=`<div class="lane-label"><b>${name}</b><small>${sub}</small><span class="lock"><i></i>${locked[a]?'locked':'open'}</span></div>`;
+    for(let s=0;s<SLOTS;s++){ const slot=document.createElement('div'); slot.className='slot'; slot.dataset.a=a; slot.dataset.s=s; if(wall[a][s]) slot.appendChild(cardEl(wall[a][s])); lane.appendChild(slot); }
+    lanes.appendChild(lane); });
+  const pile=$('#pile'); pile.innerHTML=''; deck.forEach(id=>pile.appendChild(cardEl(id)));
+  status(); inspect();
+}
+function onWall(){ return wall.flat().filter(Boolean).length; }
+function status(){
+  const n=onWall();
+  $('#lcd').innerHTML=`<span class="proj">sweet drift</span><div class="acts">${ACTS.map((a,i)=>`<div class="act${locked[i]?' done':''}"><span>${a[0].replace('act ','')}</span><div class="seg">${wall[i].map(x=>`<b class="${x?'on':''}"></b>`).join('')}</div></div>`).join('')}</div><span class="count">${String(n).padStart(2,'0')}<small>/24</small></span>`;
+  $('#deck-count').textContent=deck.length+' cards';
+}
+function inspect(){
+  const box=$('#insp'); const c=selected&&byId[selected];
+  if(!c){ box.innerHTML='<div class="hint">pick up a card to see it here.</div>'; return; }
+  const where=findCard(c.id); const pos=where.a!=null?`${ACTS[where.a][0]}, slot ${where.s+1}`:'in the deck';
+  box.style.setProperty('--k',KEYC[c.type]);
+  box.innerHTML=`<div class="big" style="--k:${KEYC[c.type]}"><b>${c.title}</b>${c.line}</div>
+   <div class="pic" style="background-image:url(stills/${c.img}.jpg)"></div>
+   <div class="facts"><div>type<b>${TNAME[c.type]}</b></div><div>where<b>${pos}</b></div><div>pages<b>${c.type==='scene'?(where.a===0&&where.s<2?'written':'not yet'):'—'}</b></div></div>
+   <div class="hint">drag to move · drop on a card to swap · <kbd>f</kbd> fills the wall · <kbd>s</kbd> sound</div>`;
+  document.querySelectorAll('.card.sel').forEach(e=>e.classList.remove('sel'));
+  const el=document.querySelector(`.card[data-id="${c.id}"]`); if(el) el.classList.add('sel');
+}
+function findCard(id){ for(let a=0;a<ACTS.length;a++){ const s=wall[a].indexOf(id); if(s>=0) return {a,s}; } return {a:null,s:deck.indexOf(id)}; }
+
+/* ---------------- FLIP move with a spring ---------------- */
+function flip(el,first,opts={}){ const last=el.getBoundingClientRect(); const dx=first.left-last.left, dy=first.top-last.top, sx=first.width/last.width, sy=first.height/last.height;
+  return el.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}],{duration:opts.d||420,easing:'cubic-bezier(.2,1.3,.35,1)',delay:opts.delay||0,fill:'backwards'}); }
+
+/* ---------------- drag ---------------- */
+let drag=null;
+function startDrag(e){
+  if(e.button!==0) return; const el=e.currentTarget; const r=el.getBoundingClientRect();
+  drag={el,id:el.dataset.id,ox:e.clientX-r.left,oy:e.clientY-r.top,first:r,moved:false,sx:e.clientX,sy:e.clientY,over:null};
+  el.setPointerCapture(e.pointerId); el.addEventListener('pointermove',moveDrag); el.addEventListener('pointerup',endDrag); el.addEventListener('pointercancel',endDrag);
+}
+function moveDrag(e){
+  if(!drag) return; const {el}=drag;
+  if(!drag.moved){ if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4) return; drag.moved=true; sfx.pick();
+    el.style.width=drag.first.width+'px'; el.style.height=drag.first.height+'px'; el.classList.add('dragging'); selected=drag.id; inspect(); }
+  el.style.left=(e.clientX-drag.ox)+'px'; el.style.top=(e.clientY-drag.oy)+'px';
+  const vx=e.movementX||0; el.style.transform=`rotate(${Math.max(-6,Math.min(6,vx*.6))}deg) scale(1.04)`;
+  const hit=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.classList&&(n.classList.contains('slot')||n.id==='pile'||n.closest&&n.closest('#pile')));
+  const target=hit?(hit.classList.contains('slot')?hit:$('#pile')):null;
+  if(drag.over!==target){ if(drag.over&&drag.over.classList) drag.over.classList.remove('over'); drag.over=target; if(target&&target.classList.contains('slot')) target.classList.add('over'); }
+}
+function endDrag(e){
+  if(!drag) return; const {el,id,moved,over}=drag; el.removeEventListener('pointermove',moveDrag); el.removeEventListener('pointerup',endDrag); el.removeEventListener('pointercancel',endDrag);
+  if(over&&over.classList) over.classList.remove('over');
+  if(!moved){ selected=id; inspect(); drag=null; return; }
+  const from=findCard(id); const r=el.getBoundingClientRect();
+  el.classList.remove('dragging'); el.style.cssText='';
+  if(over&&over.classList&&over.classList.contains('slot')){
+    const a=+over.dataset.a,s=+over.dataset.s; const occupant=wall[a][s];
+    if(occupant===id){ settle(el,r); drag=null; return; }
+    // remove from origin
+    if(from.a!=null) wall[from.a][from.s]=null; else deck.splice(deck.indexOf(id),1);
+    if(occupant){ // swap: occupant goes where this card came from
+      if(from.a!=null) wall[from.a][from.s]=occupant; else deck.splice(from.s,0,occupant); }
+    wall[a][s]=id; placeAll(id,r,occupant); sfx.snap();
+  } else if(over&&over.id==='pile'){ if(from.a!=null){ wall[from.a][from.s]=null; deck.unshift(id); locked[from.a]=false; } placeAll(id,r); sfx.back(); }
+  else { settle(el,r); sfx.back(); }
+  drag=null;
+}
+function settle(el,r){ flip(el,r,{d:360}); }
+function placeAll(movedId,fromRect,otherId){
+  // remember where every card is, rebuild, then animate each from old to new
+  const before={}; document.querySelectorAll('.card').forEach(c=>before[c.dataset.id]=c.getBoundingClientRect()); before[movedId]=fromRect;
+  const wasLocked=locked.slice(); locked=wall.map((row,i)=>row.every(Boolean));
+  build();
+  document.querySelectorAll('.card').forEach(c=>{ const b=before[c.dataset.id]; if(!b) return; const now=c.getBoundingClientRect(); if(Math.abs(b.left-now.left)+Math.abs(b.top-now.top)>2) flip(c,b,{d:c.dataset.id===movedId?460:380}); });
+  locked.forEach((l,i)=>{ if(l&&!wasLocked[i]) setTimeout(()=>lockMoment(i),260); });
+}
+
+/* ---------------- the moments ---------------- */
+const INKS=['var(--blue)','var(--pink)','var(--green)','var(--yellow)'];
+function lockMoment(a){
+  const lane=document.querySelector(`.lane[data-a="${a}"]`); if(!lane) return;
+  const words='locked';
+  const st=document.createElement('div'); st.className='stamp'; st.style.setProperty('--c',INKS[(a+2)%4]);
+  st.innerHTML=`<div class="ink"></div><div class="grain"></div><div class="words"><span class="base">${words}</span><span class="a">${words}</span><span class="b">${words}</span></div>`;
+  lane.appendChild(st); sfx.lock();
+  st.animate([{opacity:0,transform:'scaleY(.2)'},{opacity:1,transform:'scaleY(1.04)',offset:.35},{opacity:1,transform:'scaleY(1)',offset:.5},{opacity:1,offset:.8},{opacity:0}],{duration:1500,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>st.remove();
+  lane.querySelectorAll('.card').forEach((c,i)=>c.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:380,delay:i*45,easing:'cubic-bezier(.2,1.3,.35,1)'}));
+  if(locked.every(Boolean)) setTimeout(damBroke,1300);
+}
+function damBroke(){
+  const p=$('#poster'); p.classList.add('show'); sfx.dam();
+  p.querySelector('.l1').animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:520,easing:'cubic-bezier(.2,1.2,.35,1)'});
+  p.querySelector('.l2').animate([{transform:'translate(60px,4px)',opacity:0},{transform:'translate(6px,4px)',opacity:1}],{duration:620,delay:120,easing:'cubic-bezier(.2,1.2,.35,1)',fill:'backwards'});
+  p.querySelectorAll('.shape').forEach((s,i)=>s.animate([{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:i*120,easing:'cubic-bezier(.2,1.2,.35,1)',fill:'backwards'}));
+}
+function fillTheWall(){
+  // cards fly from the deck into every gap, slow at first, then faster: the dam breaking
+  const gaps=[]; wall.forEach((row,a)=>row.forEach((x,s)=>{ if(!x) gaps.push([a,s]); }));
+  let delay=0, step=360;
+  gaps.forEach(([a,s],i)=>{ setTimeout(()=>{ if(!deck.length) return; const id=deck[0]; const el=document.querySelector(`#pile .card[data-id="${id}"]`); const r=el?el.getBoundingClientRect():null;
+      deck.shift(); wall[a][s]=id; placeAll(id,r); sfx.snap(); }, delay); delay+=step; step=Math.max(70,step*.78); });
+}
+
+/* ---------------- keys ---------------- */
+function press(id,fn){ const k=$(id); k.classList.add('down'); setTimeout(()=>k.classList.remove('down'),120); tick(1700,.015,.12); fn(); }
+$('#k-sound').onclick=()=>press('#k-sound',()=>{ soundOn=!soundOn; $('#k-sound').classList.toggle('on',soundOn); });
+$('#k-fill').onclick=()=>press('#k-fill',fillTheWall);
+$('#k-reset').onclick=()=>press('#k-reset',()=>{ $('#poster').classList.remove('show'); reset(); });
+$('#k-write').onclick=()=>press('#k-write',()=>{});
+$('#p-back').onclick=()=>$('#poster').classList.remove('show');
+$('#p-write').onclick=()=>$('#poster').classList.remove('show');
+addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey) return; const k=e.key.toLowerCase();
+  if(k==='f') $('#k-fill').click(); else if(k==='s') $('#k-sound').click(); else if(k==='r') $('#k-reset').click(); else if(k==='escape') $('#poster').classList.remove('show'); });
+
+reset();
+</script>
+</body>
+</html>

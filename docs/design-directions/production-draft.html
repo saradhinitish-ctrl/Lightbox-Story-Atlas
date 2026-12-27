@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox: Production Draft</title>
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>
+:root{
+  --paper:#FFFFFF; --bond:#FBFAF7; --board:#E6E2D9; --rule:#D9D4C8; --rule-2:#BDB6A6;
+  --ink:#191816; --ink-2:#4A4740; --ink-3:#6C675E;
+  /* the current revision colour: the only colour in the interface */
+  --rev:#CFDDEE; --rev-ink:#1E3550; --rev-edge:#9DB4CF;
+  --type:"Courier Prime","Courier New",monospace; --ui:"IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#D8D3C8;color:var(--ink);font:15px/1.6 var(--ui)}
+.doc{max-width:1320px;margin:0 auto;padding:56px 28px 100px}
+.doc>h1{font:700 30px/1.2 var(--type);margin:0 0 6px;text-transform:uppercase;text-decoration:underline;text-underline-offset:6px}
+.doc>p{max-width:76ch;margin:0 0 12px;color:#2c2a26}
+h2{font:700 17px/1.3 var(--type);text-transform:uppercase;margin:0 0 8px}
+.sec{margin:60px 0 18px;display:grid;grid-template-columns:280px 1fr;gap:32px}
+.sec p{margin:0 0 10px;max-width:72ch;color:#2c2a26}
+.frame{background:var(--paper);border:1px solid #bfb8a8;overflow:hidden}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:24px}
+.cols ul{margin:0;padding-left:18px;font-size:14px;color:#2c2a26}
+.cols li{margin:0 0 6px}
+
+/* revision colours (real WGA order) */
+.revs{display:flex;gap:0;margin:22px 0 0;border:1px solid var(--rule-2)}
+.revs div{flex:1;padding:44px 10px 10px;font:700 12px/1.3 var(--type);color:#2b2a27;text-transform:uppercase;border-right:1px solid var(--rule-2)}
+.revs div:last-child{border:0}
+.revs small{display:block;font-weight:400;text-transform:none;color:#4d4a44}
+
+/* ---- app chrome ---- */
+.bar{height:50px;display:flex;align-items:stretch;border-bottom:1px solid var(--ink);background:var(--paper);font-size:13px}
+.bar .name{display:flex;align-items:center;padding:0 18px;font:700 15px/1 var(--type);letter-spacing:.02em;border-right:1px solid var(--rule)}
+.bar .proj{display:flex;align-items:center;padding:0 16px;border-right:1px solid var(--rule);font:400 14px/1 var(--type)}
+.bar .tabs{display:flex}
+.bar .tabs span{display:flex;align-items:center;padding:0 16px;border-right:1px solid var(--rule);font:400 13px/1 var(--type);color:var(--ink-2)}
+.bar .tabs span.on{background:var(--rev);color:var(--rev-ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--rev-ink)}
+.sp{flex:1}
+.bar .draft{display:flex;align-items:center;gap:10px;padding:0 16px;border-left:1px solid var(--rule);font:400 12.5px/1 var(--type)}
+.bar .draft b{display:inline-block;width:14px;height:18px;background:var(--rev);border:1px solid var(--rev-edge)}
+.bar .act{display:flex;align-items:center;padding:0 16px;border-left:1px solid var(--rule);font:700 13px/1 var(--type)}
+.bar .act.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.key{display:inline-block;font:400 11px/1 var(--type);border:1px solid var(--rule-2);padding:3px 5px;color:var(--ink-3)}
+
+/* ---- 1 website: a title page ---- */
+.site{display:grid;grid-template-columns:1fr 520px;min-height:820px;background:var(--board)}
+.site .left{padding:40px 48px;display:flex;flex-direction:column}
+.site .nav{display:flex;gap:26px;font:400 14px/1 var(--type);color:var(--ink-2)}
+.site .nav b{color:var(--ink);font-weight:700;margin-right:auto}
+.site .pitch{margin-top:110px;max-width:470px}
+.site .pitch p{font:400 18px/1.55 var(--type);margin:0 0 20px;color:var(--ink)}
+.site .pitch p.small{font:400 15px/1.6 var(--ui);color:var(--ink-2)}
+.site .cta{display:flex;gap:12px;margin-top:10px}
+.site .cta a{display:inline-flex;align-items:center;height:48px;padding:0 20px;font:700 15px/1 var(--type);text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);background:var(--paper)}
+.site .cta a.go{background:var(--ink);color:#fff}
+.site .facts{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule-2);padding-top:16px;gap:18px;font:400 13px/1.5 var(--type);color:var(--ink-2)}
+.site .facts b{display:block;color:var(--ink)}
+.tp-wrap{position:relative;padding:44px 48px 0 0}
+.tp{position:relative;background:#fff;width:100%;height:690px;border:1px solid #cfc8b8;box-shadow:3px 3px 0 #cfc8b8, 6px 6px 0 #c3bba9;font:13px/1.5 var(--type);padding:0 56px}
+.tp .brad{position:absolute;left:22px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8cf8c,#a8853a 60%,#6d5522);box-shadow:0 1px 1px rgba(0,0,0,.3)}
+.tp .t{position:absolute;left:0;right:0;top:200px;text-align:center}
+.tp .t h3{margin:0 0 36px;font:700 24px/1 var(--type);text-decoration:underline;text-underline-offset:5px;letter-spacing:.02em}
+.tp .t p{margin:0 0 6px}
+.tp .bl{position:absolute;left:56px;bottom:56px}
+.tp .br{position:absolute;right:56px;bottom:56px;text-align:right}
+.tp .bl p,.tp .br p{margin:0}
+.tp .hand{position:absolute;right:40px;top:90px;font:400 13px/1.3 var(--type);color:var(--rev-ink);background:var(--rev);padding:6px 10px;border:1px solid var(--rev-edge);transform:rotate(-1.2deg)}
+
+/* ---- 2 atlas: the production binder ---- */
+.binder{display:grid;grid-template-columns:1fr 170px;background:var(--bond);min-height:640px}
+.sheet{background:#fff;border-right:1px solid var(--rule);padding:38px 48px}
+.sheet .hd{display:flex;align-items:baseline;gap:20px;border-bottom:1.5px solid var(--ink);padding-bottom:14px}
+.sheet .hd h3{margin:0;font:700 30px/1 var(--type);text-transform:uppercase;text-decoration:underline;text-underline-offset:6px}
+.sheet .hd span{font:400 14px/1.4 var(--type);color:var(--ink-2)}
+.cont{display:flex;align-items:center;gap:18px;margin:22px 0 28px;padding:16px 18px;background:var(--rev);border:1px solid var(--rev-edge)}
+.cont .w{font:400 13px/1.5 var(--type);color:var(--rev-ink)}
+.cont .w b{display:block;font-size:15px;color:var(--ink)}
+.cont a{margin-left:auto;display:inline-flex;align-items:center;height:42px;padding:0 18px;background:var(--ink);color:#fff;font:700 14px/1 var(--type);text-decoration:none}
+table.ledger{width:100%;border-collapse:collapse;font:400 13.5px/1.45 var(--type)}
+.ledger th{text-align:left;font:700 12px/1 var(--type);text-transform:uppercase;color:var(--ink-2);padding:0 10px 10px;border-bottom:1px solid var(--ink)}
+.ledger td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.ledger td.n{width:44px;font-weight:700}
+.ledger td.s{font-family:var(--ui);font-size:13.5px;color:var(--ink-2)}
+.ledger tr.now td{background:var(--rev)}
+.ledger .tick{display:inline-block;width:110px;height:8px;border:1px solid var(--ink);vertical-align:middle;margin-right:8px;background:linear-gradient(90deg,var(--ink) var(--p),transparent var(--p))}
+.ledger .ims{display:flex;gap:5px}
+.ledger .ims i{width:44px;height:30px;background-size:cover;background-position:center;border:2px solid #fff;outline:1px solid var(--rule-2)}
+.tabs-r{padding-top:38px;display:flex;flex-direction:column;gap:6px}
+.tabs-r span{display:block;margin-left:-1px;padding:14px 14px;border:1px solid var(--rule-2);border-left:0;background:#F3F0E9;font:700 12.5px/1.25 var(--type);text-transform:uppercase;color:var(--ink-2)}
+.tabs-r span small{display:block;font-weight:400;text-transform:none;color:var(--ink-3);margin-top:3px}
+.tabs-r span.on{background:var(--rev);color:var(--rev-ink);border-color:var(--rev-edge)}
+
+/* ---- 3 write ---- */
+.write{display:grid;grid-template-columns:240px 1fr 280px;height:760px;background:var(--board)}
+.cards{background:var(--bond);border-right:1px solid var(--rule);padding:16px 14px;overflow:hidden}
+.cards h4,.notes h4{margin:0 0 12px;font:700 12px/1 var(--type);text-transform:uppercase;color:var(--ink-2)}
+.ic{background:#fff;border:1px solid var(--rule-2);margin:0 0 10px;font:12px/18px var(--type);background-image:repeating-linear-gradient(transparent 0 17px,#E3E7EE 17px 18px);background-position:0 27px;position:relative}
+.ic::before{content:"";position:absolute;left:0;right:0;top:26px;height:1px;background:#D7A9A3}
+.ic b{display:block;height:27px;line-height:27px;padding:0 10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic span{display:block;padding:0 10px 9px;color:var(--ink-2)}
+.ic.on{background-color:var(--rev);border-color:var(--rev-edge);outline:2px solid var(--ink);outline-offset:-1px}
+.ic.todo{color:var(--ink-3);border-style:dashed}
+.desk{display:flex;flex-direction:column;overflow:hidden}
+.tools{height:42px;display:flex;align-items:stretch;background:var(--paper);border-bottom:1px solid var(--rule)}
+.tools span{display:flex;align-items:center;padding:0 14px;border-right:1px solid var(--rule);font:400 13px/1 var(--type);color:var(--ink-2)}
+.tools span.el{color:var(--ink);font-weight:700;gap:8px}
+.page{position:relative;margin:26px auto 0;width:500px;flex:1;background:#fff;border:1px solid #cfc8b8;box-shadow:3px 3px 0 #d3ccbd;padding:30px 58px;font:12.5px/1.5 var(--type);color:#151515}
+.page .rh{display:flex;justify-content:space-between;font-size:11.5px;color:#333;margin:0 -30px 28px}
+.page p{margin:0 0 13px;position:relative}
+.page .sh{font-weight:700}
+.page .sh .l,.page .sh .r{position:absolute;top:0;font-weight:700}
+.page .sh .l{left:-40px} .page .sh .r{right:-40px}
+.page .c{margin:0 0 0 170px}
+.page .d{margin:0 70px 13px 92px}
+.page .star{position:absolute;right:-40px;top:0}
+.page .cur{background:var(--rev);margin-left:-4px;padding:1px 0 1px 4px}
+.page .cur::after{content:"";display:inline-block;width:1.5px;height:15px;background:var(--ink);vertical-align:-3px;margin-left:1px}
+.page .pencil{position:absolute;left:-150px;top:0;width:118px;font:400 12px/1.35 var(--type);color:var(--rev-ink);border-top:1px solid var(--rev-edge);padding-top:5px}
+.notes{background:var(--bond);border-left:1px solid var(--rule);padding:16px 14px;overflow:hidden}
+.print{background:#fff;padding:6px 6px 10px;border:1px solid var(--rule-2);margin:0 0 12px}
+.print i{display:block;height:130px;background-size:cover;background-position:center}
+.print span{display:block;font:12px/1.35 var(--type);margin-top:7px;color:var(--ink-2)}
+.print span b{color:var(--ink)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo .print i{height:70px}
+.who{font:12.5px/1.45 var(--type);border-top:1px solid var(--rule);padding:8px 0}
+.who b{display:block}
+.who span{color:var(--ink-2);font-family:var(--ui);font-size:12.5px}
+.status{height:30px;display:flex;align-items:stretch;border-top:1px solid var(--ink);background:var(--paper);font:400 12px/1 var(--type);color:var(--ink-2)}
+.status span{display:flex;align-items:center;padding:0 14px;border-right:1px solid var(--rule)}
+.status span.rv{background:var(--rev);color:var(--rev-ink);font-weight:700}
+
+/* colour swap demo */
+.swap{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
+.swap div{border:1px solid var(--rule-2);background:#fff}
+.swap .tb{height:36px;display:flex;align-items:center;padding:0 12px;font:700 12px/1 var(--type);border-bottom:1px solid var(--ink)}
+.swap .ln{padding:14px 12px;font:12px/1.5 var(--type)}
+.swap .ln span{padding:0 2px}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Production Draft</h1>
+  <p>Lightbox shouldn’t look like software that’s about film. It should look like the paperwork of a film that’s actually being made: typed pages, index cards, a production binder with tabbed dividers, a title page held with two brass brads. Writers have worked with these things for eighty years and trust them on sight.</p>
+  <p><b>The one colour comes from the industry, not from a brand guide.</b> When a script is in production, every revised page is printed on coloured paper in a fixed order: white, blue, pink, yellow, green, goldenrod and on. Lightbox takes the colour of the draft you’re on. On the blue revision, your main path is blue paper; start the pink revision and the whole app turns pink. Nobody needs it explained: it’s how real scripts work.</p>
+
+  <div class="revs">
+    <div style="background:#fff">White<small>first draft</small></div>
+    <div style="background:#CFDDEE">Blue<small>1st revision</small></div>
+    <div style="background:#F3D3DB">Pink<small>2nd</small></div>
+    <div style="background:#F5EBA6">Yellow<small>3rd</small></div>
+    <div style="background:#D3E8C6">Green<small>4th</small></div>
+    <div style="background:#EDCF7B">Goldenrod<small>5th</small></div>
+    <div style="background:#E9DDC4">Buff<small>6th</small></div>
+    <div style="background:#F2C4B0">Salmon<small>7th</small></div>
+  </div>
+
+  <div class="cols">
+    <div><h2>Taken out (the “AI look”)</h2><ul>
+      <li>Italic serif accent words and slogan headlines</li>
+      <li>Rounded pill buttons, soft blurry drop shadows</li>
+      <li>Tiny, widely spaced grey labels with “·” separators</li>
+      <li>Brand blue/indigo, gradients, glowing dots, “you are here” badges</li>
+      <li>Three feature cards in a row</li>
+    </ul></div>
+    <div><h2>Put in (what’s on a writer’s desk)</h2><ul>
+      <li>Courier as the voice of the whole product, not only the page. IBM Plex Sans for small help text only. No italics anywhere.</li>
+      <li>Square corners, 1px ruled lines, hard paper edges, typed underlines</li>
+      <li>Real script conventions: scene numbers in both margins, revision asterisks, the revision slug in the page header</li>
+      <li>Index cards, a binder with tabs, prints with white borders</li>
+      <li>Plain, dry copy, the way a writer would say it</li>
+    </ul></div>
+  </div>
+
+  <!-- 1 -->
+  <div class="sec"><div><h2>01 / The website</h2></div>
+    <div><p>The landing page is a title page. No slogan; just what it is and what it does, typed. The coloured slip on the page is the revision colour, the same thing a visitor will see in the app.</p></div></div>
+  <div class="frame site">
+    <div class="left">
+      <div class="nav"><b>LIGHTBOX</b><span>What it does</span><span>Formats</span><span>Download</span><span>Sign in</span></div>
+      <div class="pitch">
+        <p>A writing room for screenplays.</p>
+        <p>Your pages, your characters, your research and the pictures in your head, kept in one binder. Formatted to industry standard from the first line.</p>
+        <p class="small">Works offline. Imports and exports Final Draft (.fdx), Fountain and PDF. Revisions in colour, the way production does them.</p>
+        <div class="cta"><a class="go" href="#">FADE IN →</a><a href="#">Open a sample script</a></div>
+      </div>
+      <div class="facts">
+        <div><b>Write</b>Screenplay, stage play, novel. Formatting is automatic.</div>
+        <div><b>Develop</b>Premise, characters, places, research, on cards.</div>
+        <div><b>See it</b>Boards of references, tied to the scenes that use them.</div>
+      </div>
+    </div>
+    <div class="tp-wrap">
+      <div class="tp">
+        <span class="brad" style="top:120px"></span><span class="brad" style="top:560px"></span>
+        <div class="hand">Blue rev. — pages 2, 14, 15</div>
+        <div class="t"><h3>SWEET DRIFT</h3><p>Written by</p><p>Your Name</p><p style="margin-top:40px">Based on a sugar-spinner’s notebook</p></div>
+        <div class="bl"><p>Blue Revision</p><p>27 December 2026</p></div>
+        <div class="br"><p>you@youremail.com</p><p>Draft 3</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="sec"><div><h2>02 / The Atlas</h2></div>
+    <div><p>The Atlas becomes the front sheet of a production binder: one plain ledger of where the story stands, with the five stages as tabbed dividers down the side. The only coloured things are the stage you’re on and the slip that tells you what to do next.</p></div></div>
+  <div class="frame">
+    <div class="bar"><span class="name">LIGHTBOX</span><span class="proj">Sweet Drift</span><div class="tabs"><span class="on">Atlas</span><span>Develop</span><span>Write</span><span>Visuals</span><span>Sequence</span><span>Breakdown</span></div><span class="sp"></span><span class="draft"><b></b>Blue revision</span><span class="act">Find <span class="key" style="margin-left:8px">⌘K</span></span><span class="act">Export</span></div>
+    <div class="binder">
+      <div class="sheet">
+        <div class="hd"><h3>Sweet Drift</h3><span>Feature. A candy maker finds the sugar she spins can hold memories.</span></div>
+        <div class="cont"><div class="w"><b>You stopped in Scene 2, EXT. HARBOUR ROAD.</b>Yesterday, 42 minutes, 318 words. Page 2 of 7.</div><a href="#">CONTINUE SCENE 2</a></div>
+        <table class="ledger">
+          <tr><th></th><th>Stage</th><th>Where it stands</th><th>Progress</th><th>Last touched</th></tr>
+          <tr><td class="n">01</td><td>THE SPARK</td><td class="s">Logline set. 2 of 8 questions answered. Open: “Who is Tomas to her?”</td><td><span class="tick" style="--p:25%"></span>2/8</td><td>3 days ago</td></tr>
+          <tr><td class="n">02</td><td>THE WORLD</td><td class="s"><div class="ims"><i style="background-image:url(stills/maya.jpg)"></i><i style="background-image:url(stills/shopfront.jpg)"></i><i style="background-image:url(stills/pier.jpg)"></i></div>Maya, Tomas. Confectionery, harbour road.</td><td><span class="tick" style="--p:30%"></span>4 entries</td><td>2 days ago</td></tr>
+          <tr><td class="n">03</td><td>RESEARCH</td><td class="s">2 notes. Open: “Can sugar hold heat memory?”</td><td><span class="tick" style="--p:50%"></span>1 open</td><td>2 days ago</td></tr>
+          <tr class="now"><td class="n">04</td><td><b>THE SCREENPLAY</b></td><td class="s">2 of 24 scenes written. 7 pages. Blue revision, 3 pages changed.</td><td><span class="tick" style="--p:8%"></span>7 / ~100 pp</td><td>Yesterday</td></tr>
+          <tr><td class="n">05</td><td>VISUALS</td><td class="s"><div class="ims"><i style="background-image:url(stills/harbour.jpg)"></i><i style="background-image:url(stills/copper.jpg)"></i><i style="background-image:url(stills/sugar.jpg)"></i></div>One board, “Fog and sugar”. 6 references.</td><td><span class="tick" style="--p:15%"></span>6 refs</td><td>Last week</td></tr>
+        </table>
+      </div>
+      <div class="tabs-r">
+        <span>01 Spark<small>Premise</small></span>
+        <span>02 World<small>People, places</small></span>
+        <span>03 Research<small>Notes</small></span>
+        <span class="on">04 Screenplay<small>Blue revision</small></span>
+        <span>05 Visuals<small>Boards</small></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="sec"><div><h2>03 / Writing</h2></div>
+    <div><p>Left: your scenes as index cards; dashed ones are outlined but not written. Centre: the page, printed the way production prints it, with scene numbers in both margins, the revision slug in the header and an asterisk beside every changed line. Your own margin note in the revision colour. Right: the prints and people for this scene, like photos clipped to the back of the page.</p></div></div>
+  <div class="frame">
+    <div class="bar"><span class="name">LIGHTBOX</span><span class="proj">Sweet Drift</span><div class="tabs"><span>Atlas</span><span>Develop</span><span class="on">Write</span><span>Visuals</span><span>Sequence</span><span>Breakdown</span></div><span class="sp"></span><span class="draft"><b></b>Blue revision</span><span class="act">Find <span class="key" style="margin-left:8px">⌘K</span></span><span class="act go">Export PDF</span></div>
+    <div class="write">
+      <aside class="cards"><h4>Act one — 24 scenes</h4>
+        <div class="ic"><b>1. INT. CONFECTIONERY — NIGHT</b><span>Copper pans cool. Maya spins the first cone.</span></div>
+        <div class="ic on"><b>2. EXT. HARBOUR ROAD</b><span>She hides what the sugar can do.</span></div>
+        <div class="ic todo"><b>3. INT. MAYA’S FLAT</b><span>The cone still warm on the sill.</span></div>
+        <div class="ic todo"><b>4. EXT. PIER — DAWN</b><span>Tomas tastes it.</span></div>
+      </aside>
+      <main class="desk">
+        <div class="tools"><span class="el">Dialogue <span class="key">Tab</span></span><span><b>B</b></span><span><i style="font-style:normal;text-decoration:underline">U</i></span><span>Note</span><span class="sp" style="border:0"></span><span>Page 2 of 7</span></div>
+        <div class="page">
+          <div class="rh"><span>SWEET DRIFT — Blue Rev. (27/12/26)</span><span>2.</span></div>
+          <p class="sh"><span class="l">2</span>EXT. HARBOUR ROAD — CONTINUOUS<span class="r">2</span></p>
+          <p>Fog rolls off the water. Maya steps out, a paper cone of spun sugar held close like a candle.<span class="star">*</span><span class="pencil">Plant the warmth here. Pay it off on the pier.</span></p>
+          <p class="c">MAYA</p>
+          <p class="d"><span class="cur">It is just sugar, Tomas.</span></p>
+          <p class="c">TOMAS</p>
+          <p class="d">Then why is it still warm?<span class="star" style="right:-110px">*</span></p>
+          <p>She doesn’t answer. Behind them, the shop lights go out one by one.</p>
+          <p class="sh" style="margin-top:22px"><span class="l">3</span>INT. MAYA’S FLAT — LATER<span class="r">3</span></p>
+        </div>
+      </main>
+      <aside class="notes"><h4>Scene 2 — on the back of the page</h4>
+        <div class="print"><i style="background-image:url(stills/harbour.jpg)"></i><span><b>Harbour road.</b> Fog, sodium lamps, long lens.</span></div>
+        <div class="duo"><div class="print"><i style="background-image:url(stills/sugar.jpg)"></i></div><div class="print"><i style="background-image:url(stills/shopfront.jpg)"></i></div></div>
+        <div class="who"><b>MAYA</b><span>Hides what the sugar can do.</span></div>
+        <div class="who"><b>TOMAS</b><span>Notices too much.</span></div>
+      </aside>
+    </div>
+    <div class="status"><span class="rv">BLUE REVISION</span><span>Saved</span><span>318 words today</span><span>Courier Prime 12 pt, US Letter</span><span class="sp" style="border:0"></span><span>Focus ⌘.</span></div>
+  </div>
+
+  <!-- 4 -->
+  <div class="sec"><div><h2>04 / The colour moves with the draft</h2></div>
+    <div><p>The same bar and the same line, on five drafts. The app never needs a theme picker for its accent: the draft chooses it, and everyone working on the script sees at a glance which pages are current.</p></div></div>
+  <div class="swap">
+    <div><div class="tb">WHITE — first draft</div><div class="ln"><span style="background:#ECEAE4">It is just sugar, Tomas.</span></div></div>
+    <div><div class="tb" style="background:#CFDDEE">BLUE REVISION</div><div class="ln"><span style="background:#CFDDEE">It is just sugar, Tomas.</span></div></div>
+    <div><div class="tb" style="background:#F3D3DB">PINK REVISION</div><div class="ln"><span style="background:#F3D3DB">It is just sugar, Tomas.</span></div></div>
+    <div><div class="tb" style="background:#F5EBA6">YELLOW REVISION</div><div class="ln"><span style="background:#F5EBA6">It is just sugar, Tomas.</span></div></div>
+    <div><div class="tb" style="background:#D3E8C6">GREEN REVISION</div><div class="ln"><span style="background:#D3E8C6">It is just sugar, Tomas.</span></div></div>
+  </div>
+</div>
+</body>
+</html>

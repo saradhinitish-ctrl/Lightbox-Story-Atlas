@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox: Throughline</title>
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>
+:root{
+  --white:#FFFFFF; --surface:#F7F7F5; --line:#E8E7E3; --line-2:#D6D4CE;
+  --ink:#141414; --ink-2:#4F4D49; --mute:#716E68;
+  --pencil:#2A3BD4; --pencil-hi:#3B4CE6; --pencil-tint:#EEF0FD; --pencil-line:rgba(42,59,212,.28);
+  --rev:#B0342A;
+  --ui:"IBM Plex Sans", system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, monospace;
+  --display:"Instrument Serif", Georgia, serif; --script:"Courier Prime","Courier New",monospace;
+  --lit:0 0 0 1px rgba(20,20,20,.06), 0 1px 2px rgba(20,20,20,.06), 0 18px 40px -22px rgba(20,20,20,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#EDECE8;color:var(--ink);font:15px/1.6 var(--ui)}
+.doc{max-width:1320px;margin:0 auto;padding:56px 28px 100px}
+.doc>h1{font:400 56px/1.05 var(--display);margin:0 0 14px;letter-spacing:-.01em}
+.doc>p,.note p{max-width:74ch;margin:0 0 12px;color:#33312e}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--pencil);margin-bottom:16px}
+.note{margin:56px 0 18px;display:grid;grid-template-columns:260px 1fr;gap:32px}
+.note h2{font:400 32px/1.1 var(--display);margin:0}
+.note .n{font:500 12px/1 var(--mono);color:var(--mute);letter-spacing:.1em;margin-bottom:10px}
+.frame{background:var(--white);border-radius:12px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.04),0 40px 80px -40px rgba(0,0,0,.35)}
+.ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:28px 0 0}
+.idea{background:var(--white);border-radius:10px;padding:22px}
+.idea b{display:block;font:400 24px/1.15 var(--display);margin-bottom:6px}
+.idea p{font-size:14px;color:var(--ink-2);margin:0}
+.idea .sw{height:56px;border-radius:6px;margin-bottom:14px}
+.rules{columns:2;column-gap:40px;font-size:14px;color:#33312e;margin:0;padding-left:18px}
+.rules li{margin:0 0 8px;break-inside:avoid}
+
+/* shared app chrome */
+.bar{height:52px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);font-size:13px;background:var(--white)}
+.mark{display:flex;align-items:center;gap:9px;font:600 15px/1 var(--ui);letter-spacing:-.01em}
+.mark i{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--ink);position:relative;display:inline-block}
+.mark i::after{content:"";position:absolute;left:-1.5px;right:-1.5px;top:7px;height:1.5px;background:var(--pencil)}
+.crumb{color:var(--mute)} .crumb b{color:var(--ink);font-weight:500}
+.nav{display:flex;gap:2px;margin-left:8px}
+.nav span{padding:7px 12px;border-radius:6px;color:var(--ink-2);position:relative}
+.nav span.on{color:var(--ink);font-weight:500}
+.nav span.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-9px;height:2px;background:var(--pencil);border-radius:2px}
+.sp{flex:1}
+.find{width:220px;height:32px;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;padding:0 11px;color:var(--mute);font-size:12.5px}
+.find kbd{margin-left:auto;font:11px var(--mono);color:var(--mute)}
+.btn{height:32px;padding:0 13px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:12.5px;border:1px solid var(--line-2);color:var(--ink);background:var(--white)}
+.btn.pri{background:var(--pencil);border-color:var(--pencil);color:#fff}
+.lbl{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.thumb{background-size:cover;background-position:center;border-radius:4px;box-shadow:var(--lit)}
+
+/* 1 — website hero */
+.site{position:relative;height:780px;background:var(--white);overflow:hidden}
+.site .top{height:68px;display:flex;align-items:center;gap:28px;padding:0 48px;font-size:14px;color:var(--ink-2)}
+.site .top .mark{font-size:17px;color:var(--ink)}
+.site h1{position:absolute;left:48px;top:120px;margin:0;font:400 88px/.98 var(--display);letter-spacing:-.02em;width:560px}
+.site h1 em{font-style:italic;color:var(--pencil)}
+.site .sub{position:absolute;left:50px;top:340px;width:440px;font-size:17px;line-height:1.55;color:var(--ink-2)}
+.site .ctas{position:absolute;left:50px;top:446px;display:flex;gap:12px}
+.site .ctas .btn{height:46px;padding:0 20px;font-size:15px;border-radius:9px}
+.site .proof{position:absolute;left:50px;bottom:44px;font:500 11px/1.6 var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.site svg.thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.site .still{position:absolute}
+.site .still small{position:absolute;left:0;top:calc(100% + 8px);font:500 10.5px/1.3 var(--mono);letter-spacing:.08em;color:var(--mute);text-transform:uppercase;white-space:nowrap}
+.site .pg{position:absolute;right:70px;top:300px;width:300px;height:388px;background:#fff;box-shadow:var(--lit);padding:34px 30px;font:10.5px/1.5 var(--script);color:#1b1b1b}
+.site .pg p{margin:0 0 10px}
+.site .pg .c{margin-left:110px;margin-bottom:0}
+.site .pg .d{margin:0 30px 10px 56px}
+.site .pg .hl{box-shadow:inset 2px 0 0 var(--pencil);background:var(--pencil-tint);margin-left:-8px;padding-left:8px}
+.node{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--pencil);transform:translate(-50%,-50%)}
+.node.f{background:var(--pencil)}
+.nodelbl{position:absolute;font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);transform:translate(-50%,0)}
+
+/* 2 — atlas */
+.atlas{padding:34px 40px 40px;background:var(--white)}
+.atlas .head{display:flex;align-items:flex-end;gap:24px;margin-bottom:34px}
+.atlas .head h2{margin:0;font:400 54px/1 var(--display);letter-spacing:-.01em}
+.atlas .head p{margin:0 0 6px;color:var(--ink-2);max-width:46ch}
+.line5{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.line5::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:repeating-linear-gradient(90deg,var(--line-2) 0 6px,transparent 6px 11px)}
+.line5::after{content:"";position:absolute;left:0;width:calc(60% + 7px);top:5px;height:2px;background:var(--pencil)}
+.st{position:relative;padding-top:30px}
+.st .dot{position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--line-2);z-index:1}
+.st.done .dot{background:var(--pencil);border-color:var(--pencil)}
+.st.now .dot{background:#fff;border-color:var(--pencil);box-shadow:0 0 0 5px var(--pencil-tint)}
+.st h3{margin:8px 0 4px;font:400 26px/1.1 var(--display)}
+.st .m{font-size:13px;color:var(--ink-2);min-height:42px}
+.st .box{margin-top:14px;border:1px solid var(--line);border-radius:9px;padding:12px;min-height:178px;background:var(--white)}
+.st.now .box{border-color:var(--pencil-line);box-shadow:0 0 0 3px var(--pencil-tint)}
+.qa{font-size:12.5px;color:var(--ink-2);padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.qa:last-child{border:0}
+.qa i{font-style:normal;color:var(--pencil);font-weight:600}
+.qa.o i{color:var(--line-2)}
+.ppl{display:flex;gap:8px;margin-bottom:10px}
+.ppl .thumb{width:52px;height:64px}
+.scn{font:11px/1.4 var(--script);color:var(--ink);padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.scn span{color:var(--mute);font-family:var(--mono);font-size:10.5px}
+.scn.ghost{color:var(--mute)}
+.cont{margin-top:12px}
+.mosaic{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mosaic .thumb{height:62px}
+.foot{margin-top:28px;display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--ink-2)}
+
+/* 3 — write */
+.write{display:grid;grid-template-columns:250px 1fr 290px;height:720px;background:var(--white)}
+.nav-col{border-right:1px solid var(--line);padding:18px 16px;position:relative}
+.scenes{position:relative;margin-top:12px}
+.scenes::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.scenes::after{content:"";position:absolute;left:5px;top:10px;height:66px;width:2px;background:var(--pencil)}
+.sc{position:relative;padding:7px 0 7px 22px;font-size:12.5px;color:var(--ink-2)}
+.sc::before{content:"";position:absolute;left:0;top:12px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--line-2)}
+.sc.w::before{background:var(--pencil);border-color:var(--pencil)}
+.sc.on{color:var(--ink);font-weight:500}
+.sc.on::before{background:#fff;border-color:var(--pencil);box-shadow:0 0 0 4px var(--pencil-tint)}
+.sc small{display:block;color:var(--mute);font-weight:400;font-size:11.5px}
+.desk{background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.tools{height:44px;display:flex;align-items:center;gap:6px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--white);font-size:12.5px;color:var(--ink-2)}
+.el{padding:5px 10px;border:1px solid var(--line-2);border-radius:6px;color:var(--ink)}
+.tb{width:28px;text-align:center;color:var(--mute);font-weight:600}
+.page{margin:30px auto 0;width:470px;flex:1;background:#fff;box-shadow:var(--lit);padding:52px 52px;font:12.5px/1.5 var(--script);color:#1b1b1b}
+.page p{margin:0 0 13px}
+.page .pn{text-align:right;margin:-30px -18px 20px 0;color:#888}
+.page .sh{font-weight:700}
+.page .c{margin:0 0 0 160px}
+.page .d{margin:0 64px 13px 86px}
+.page .hl{background:var(--pencil-tint);box-shadow:inset 2px 0 0 var(--pencil);margin-left:-10px;padding-left:10px}
+.page .rv{color:var(--rev)}
+.page .ref{border-bottom:1.5px solid var(--pencil-line)}
+.rail{border-left:1px solid var(--line);padding:18px 16px;overflow:hidden}
+.rail .big{height:150px;margin:10px 0 6px}
+.rail .cap{font-size:12px;color:var(--ink-2);margin-bottom:14px}
+.rail .cap b{color:var(--ink);font-weight:500}
+.rail .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.rail .two .thumb{height:78px}
+.who{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.who .thumb{width:32px;height:38px}
+.who small{display:block;color:var(--mute);font-size:11.5px}
+.stat{height:30px;display:flex;align-items:center;gap:20px;padding:0 20px;border-top:1px solid var(--line);font:11px var(--mono);color:var(--mute);background:var(--white)}
+.stat i{width:7px;height:7px;border-radius:50%;background:var(--pencil);display:inline-block;margin-right:7px}
+
+/* 4 — visuals */
+.vis{display:grid;grid-template-columns:1fr 300px;height:620px;background:var(--white)}
+.canvas{position:relative;background:var(--surface);overflow:hidden}
+.canvas .h{position:absolute;left:28px;top:22px}
+.canvas .h h3{margin:4px 0 0;font:400 30px/1 var(--display)}
+.pin{position:absolute}
+.pin .thumb{width:100%;height:100%;border-radius:3px}
+.pin.sel{outline:2px solid var(--pencil);outline-offset:4px;border-radius:4px}
+.pin .tag{position:absolute;left:0;top:calc(100% + 8px);font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.pin.sel .tag{color:var(--pencil)}
+.swatchrow{position:absolute;left:28px;bottom:24px;display:flex;gap:0;border-radius:4px;overflow:hidden;box-shadow:var(--lit)}
+.swatchrow span{width:46px;height:26px}
+.insp{border-left:1px solid var(--line);padding:18px 18px}
+.insp .thumb{height:160px;margin:10px 0 12px}
+.insp h4{margin:0 0 4px;font:400 24px/1.1 var(--display)}
+.insp .m{font-size:12.5px;color:var(--ink-2);margin-bottom:14px}
+.link{display:flex;gap:10px;align-items:center;border:1px solid var(--pencil-line);background:var(--pencil-tint);border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:8px}
+.link b{font:700 11px var(--script);color:var(--ink)}
+.link span{margin-left:auto;color:var(--pencil);font-weight:500}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="kicker">Lightbox · design concept</div>
+  <h1>Throughline</h1>
+  <p>A lightbox is a white, lit surface whose only job is to make what you put on it glow. That’s the whole idea. <b>The interface is white light. Your story brings the colour</b>: the stills, faces and places you collect. One blue line, the <b>throughline</b>, runs through everything you do: idea → world → research → script → visuals. Wherever the throughline is, that’s your main path and your next step.</p>
+  <p>Nobody else does this. Final Draft and Arc Studio are about the page. Milanote and Pinterest are about the pictures. Lightbox shows both in one place: the page you’re writing, with the world you can already see next to it.</p>
+
+  <div class="ideas">
+    <div class="idea"><div class="sw" style="background:#fff;box-shadow:inset 0 0 0 1px #E8E7E3"></div><b>White light</b><p>Every surface is white or one step off-white. No textures, no grain, no glow. Lines are hairlines. The writer’s work is the brightest thing on screen.</p></div>
+    <div class="idea"><div class="sw" style="background:#2A3BD4"></div><b>One blue pencil</b><p>Editor’s blue pencil for writers, chroma-key blue for film. It’s used only for the throughline, the current position and the main button. If something is blue, it’s your path. #2A3BD4 · 7.9:1 on white.</p></div>
+    <div class="idea"><div class="sw" style="background:linear-gradient(90deg,#4a5868,#a0a6ac 25%,#3c2214 25%,#a8622c 50%,#0f1c22 50%,#d8a868 75%,#d6bac4 75%,#7a809c)"></div><b>Your story is the colour</b><p>References, characters and locations appear next to the words they belong to, on every screen. Each project looks like its own film, because it is.</p></div>
+  </div>
+
+  <!-- 1 -->
+  <div class="note"><div><div class="n">01 · THE WEBSITE</div><h2>The first thing they see is the promise</h2></div>
+    <div><p>The hero <em>is</em> the product: one blue line drawn through a story’s five stages, picking up real stills on the way and ending on a script page with the current line marked. Whatever a visitor sees here, they’ll find again inside the app.</p></div></div>
+  <div class="frame site" id="site">
+    <div class="top"><span class="mark"><i></i>Lightbox</span><span>How it works</span><span>For screenwriters</span><span>For filmmakers</span><span>Pricing</span><span class="sp"></span><span>Sign in</span><span class="btn pri" style="height:36px;font-size:13.5px;padding:0 16px">Start writing</span></div>
+    <h1>Write the film you can <em>already see.</em></h1>
+    <p class="sub">Lightbox keeps your screenplay, your world and your references on one line, from the first spark to the last page.</p>
+    <div class="ctas"><span class="btn pri">Start a story, free</span><span class="btn">See how it works</span></div>
+    <div class="proof">Industry-standard formatting · .fdx and PDF · works offline</div>
+    <svg class="thread" viewBox="0 0 1264 780" preserveAspectRatio="none"><path d="M 666 590 C 670 440, 740 360, 758 284 C 800 236, 930 236, 948 300" fill="none" stroke="#2A3BD4" stroke-width="2"/></svg>
+    <div class="still" style="left:590px;top:598px;width:150px;height:96px"><div class="thumb" style="width:100%;height:100%;background-image:url(stills/sugar.jpg)"></div><small>01 Spark</small></div>
+    <div class="still" style="left:690px;top:104px;width:136px;height:170px"><div class="thumb" style="width:100%;height:100%;background-image:url(stills/maya.jpg)"></div><small>02 World · Maya</small></div>
+    <div class="still" style="left:880px;top:118px;width:180px;height:116px"><div class="thumb" style="width:100%;height:100%;background-image:url(stills/harbour.jpg)"></div><small>05 Visuals · Harbour road</small></div>
+    <div class="pg"><p style="text-align:right;margin:-18px -12px 14px 0;color:#888">2.</p><p><b>EXT. HARBOUR ROAD — CONTINUOUS</b></p><p>Fog rolls off the water. Maya steps out, a paper cone of spun sugar held close like a candle.</p><p class="c">MAYA</p><p class="d hl">It is just sugar, Tomas.</p><p class="c">TOMAS</p><p class="d">Then why is it still warm?</p></div>
+    <span class="node f" style="left:666px;top:590px"></span><span class="node" style="left:758px;top:284px"></span>
+    <span class="node f" style="left:948px;top:300px"></span>
+  </div>
+
+  <!-- 2 -->
+  <div class="note"><div><div class="n">02 · THE ATLAS</div><h2>Your whole story at a glance</h2></div>
+    <div><p>The clothesline becomes the throughline. The blue part shows how far you’ve got, the dotted part what’s left. Each stage shows real work, not a prop: answers, faces, scenes, frames. “Continue Scene 02” sits under the stage you were last working on. It tells you where you are and what to do next.</p></div></div>
+  <div class="frame">
+    <div class="bar"><span class="mark"><i></i>Lightbox</span><span class="crumb">/ <b>Sweet Drift</b></span><div class="nav"><span class="on">Atlas</span><span>Develop</span><span>Write</span><span>Visuals</span><span>Sequence</span><span>Breakdown</span></div><span class="sp"></span><span class="find">Find anything <kbd>⌘K</kbd></span><span class="btn">Share</span><span class="btn">Export</span></div>
+    <div class="atlas">
+      <div class="head"><h2>Sweet Drift</h2><p>A candy maker finds the sugar she spins can hold memories. · Feature · 7 of ~100 pages</p><span class="sp"></span><span class="btn pri" style="height:40px;font-size:13.5px">Continue Scene 02 →</span></div>
+      <div class="line5">
+        <div class="st done"><span class="dot"></span><span class="lbl">01 · Spark</span><h3>Premise</h3><div class="m">Logline set · 2 of 8 questions answered</div>
+          <div class="box"><div class="qa"><i>✓</i>What does she want?</div><div class="qa"><i>✓</i>What does the sugar cost her?</div><div class="qa o"><i>○</i>Who is Tomas to her?</div><div class="qa o"><i>○</i>How does it end?</div></div></div>
+        <div class="st done"><span class="dot"></span><span class="lbl">02 · World</span><h3>Characters</h3><div class="m">2 characters · 2 locations</div>
+          <div class="box"><div class="ppl"><div class="thumb" style="background-image:url(stills/maya.jpg)"></div><div class="thumb" style="background-image:url(stills/shopfront.jpg)"></div><div class="thumb" style="background-image:url(stills/pier.jpg)"></div></div><div class="qa">Maya · lead · 12 scenes</div><div class="qa">Tomas · 7 scenes</div></div></div>
+        <div class="st done"><span class="dot"></span><span class="lbl">03 · Research</span><h3>Notes</h3><div class="m">2 notes · 1 open question</div>
+          <div class="box"><div class="qa"><i>?</i>Can sugar hold heat memory?</div><div class="qa"><i>✓</i>Harbour fog, 1950s</div></div></div>
+        <div class="st now"><span class="dot"></span><span class="lbl" style="color:var(--pencil)">04 · Screenplay · you are here</span><h3>Draft</h3><div class="m">2 of 24 scenes · 7 pages</div>
+          <div class="box"><div class="scn">INT. CONFECTIONERY — NIGHT <span>1⅛</span></div><div class="scn">EXT. HARBOUR ROAD — CONT. <span>⅜</span></div><div class="scn ghost">INT. MAYA’S FLAT — LATER <span>—</span></div><div class="cont"><span class="btn pri" style="width:100%;justify-content:center">Continue Scene 02</span></div></div></div>
+        <div class="st"><span class="dot"></span><span class="lbl">05 · Visuals</span><h3>Boards</h3><div class="m">1 board · 6 references</div>
+          <div class="box"><div class="mosaic"><div class="thumb" style="background-image:url(stills/harbour.jpg)"></div><div class="thumb" style="background-image:url(stills/copper.jpg)"></div><div class="thumb" style="background-image:url(stills/pier.jpg)"></div><div class="thumb" style="background-image:url(stills/sugar.jpg)"></div></div></div></div>
+      </div>
+      <div class="foot"><span class="lbl">Last session</span>Yesterday, 42 minutes · 318 words · Scene 02 started<span class="sp"></span><span>Saved on this device</span></div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="note"><div><div class="n">03 · WRITING</div><h2>The page, with the world beside it</h2></div>
+    <div><p>The page stays plain: white, Courier, industry formatting. On the left, the throughline runs down your scenes: filled dots for written, the ring for where you are. On the right, the <b>story rail</b> shows the stills, people and places linked to <em>this scene</em>, and it changes as you move through the script. Names that link to the world get a faint blue underline. You stay focused and productive, and the film stays in view.</p></div></div>
+  <div class="frame">
+    <div class="bar"><span class="mark"><i></i>Lightbox</span><span class="crumb">/ <b>Sweet Drift</b></span><div class="nav"><span>Atlas</span><span>Develop</span><span class="on">Write</span><span>Visuals</span><span>Sequence</span><span>Breakdown</span></div><span class="sp"></span><span class="find">Find anything <kbd>⌘K</kbd></span><span class="btn">Share</span><span class="btn pri">Export PDF</span></div>
+    <div class="write">
+      <aside class="nav-col"><span class="lbl">Act one · 24 scenes</span>
+        <div class="scenes">
+          <div class="sc w">1 · INT. CONFECTIONERY<small>Night · 1⅛ pp</small></div>
+          <div class="sc on">2 · EXT. HARBOUR ROAD<small>Continuous · writing</small></div>
+          <div class="sc">3 · INT. MAYA’S FLAT<small>Later · outlined</small></div>
+          <div class="sc">4 · EXT. PIER<small>Dawn · outlined</small></div>
+          <div class="sc">5 · INT. CONFECTIONERY<small>Day · idea</small></div>
+          <div class="sc">6 · EXT. MARKET SQUARE<small>Day · idea</small></div>
+        </div>
+      </aside>
+      <main class="desk">
+        <div class="tools"><span class="el">Dialogue ▾</span><span class="tb">B</span><span class="tb"><i>I</i></span><span class="tb"><u>U</u></span><span class="sp"></span><span>Page 2 of 7 · Original draft</span></div>
+        <div class="page">
+          <p class="pn">2.</p>
+          <p class="sh">EXT. <span class="ref">HARBOUR ROAD</span> — CONTINUOUS</p>
+          <p>Fog rolls off the water. <span class="ref">Maya</span> steps out, a paper cone of spun sugar held close like a candle.</p>
+          <p class="c">MAYA</p>
+          <p class="d hl">It is just sugar, Tomas.</p>
+          <p class="c">TOMAS</p>
+          <p class="d">Then why is it <span class="rv">still warm?</span></p>
+          <p>She doesn’t answer. Behind them, the shop lights go out one by one.</p>
+        </div>
+      </main>
+      <aside class="rail"><span class="lbl">Scene 02 · the look</span>
+        <div class="thumb big" style="background-image:url(stills/harbour.jpg)"></div>
+        <div class="cap"><b>Harbour road</b> · Fog, sodium lamps, long lens</div>
+        <div class="two"><div class="thumb" style="background-image:url(stills/sugar.jpg)"></div><div class="thumb" style="background-image:url(stills/shopfront.jpg)"></div></div>
+        <span class="lbl">In this scene</span>
+        <div class="who" style="margin-top:8px"><div class="thumb" style="background-image:url(stills/maya.jpg)"></div><div>Maya<small>Hides what the sugar can do</small></div></div>
+        <div class="who"><div class="thumb" style="background-image:url(stills/pier.jpg)"></div><div>Tomas<small>Notices too much</small></div></div>
+      </aside>
+    </div>
+    <div class="stat"><span><i></i>Saved</span><span>Today 318 words</span><span>Courier Prime 12 pt · US Letter</span><span class="sp"></span><span>Focus mode ⌘.</span></div>
+  </div>
+
+  <!-- 4 -->
+  <div class="note"><div><div class="n">04 · VISUALS</div><h2>The lightbox itself</h2></div>
+    <div><p>The board is the brand made literal: a white, lit table, with the images doing all the talking. Blue appears only to show what’s selected and where it’s used in the script. Click “Scene 02” and you’re back on the page, with this still on the rail.</p></div></div>
+  <div class="frame">
+    <div class="bar"><span class="mark"><i></i>Lightbox</span><span class="crumb">/ <b>Sweet Drift</b></span><div class="nav"><span>Atlas</span><span>Develop</span><span>Write</span><span class="on">Visuals</span><span>Sequence</span><span>Breakdown</span></div><span class="sp"></span><span class="find">Find anything <kbd>⌘K</kbd></span><span class="btn">Add reference</span></div>
+    <div class="vis">
+      <div class="canvas">
+        <div class="h"><span class="lbl">Board · 6 references</span><h3>Fog and sugar</h3></div>
+        <div class="pin" style="left:40px;top:110px;width:300px;height:190px"><div class="thumb" style="background-image:url(stills/copper.jpg)"></div><span class="tag">Confectionery · Scene 01</span></div>
+        <div class="pin sel" style="left:370px;top:96px;width:330px;height:206px"><div class="thumb" style="background-image:url(stills/harbour.jpg)"></div><span class="tag">Harbour road · Scene 02</span></div>
+        <div class="pin" style="left:730px;top:130px;width:150px;height:188px"><div class="thumb" style="background-image:url(stills/maya.jpg)"></div><span class="tag">Maya</span></div>
+        <div class="pin" style="left:40px;top:340px;width:220px;height:140px"><div class="thumb" style="background-image:url(stills/sugar.jpg)"></div><span class="tag">Spun sugar · motif</span></div>
+        <div class="pin" style="left:290px;top:350px;width:250px;height:156px"><div class="thumb" style="background-image:url(stills/shopfront.jpg)"></div><span class="tag">Shopfront · night</span></div>
+        <div class="pin" style="left:570px;top:356px;width:230px;height:144px"><div class="thumb" style="background-image:url(stills/pier.jpg)"></div><span class="tag">Pier · Scene 04</span></div>
+        <div class="swatchrow"><span style="background:#46566a"></span><span style="background:#98a2a8"></span><span style="background:#a8622c"></span><span style="background:#d8a868"></span><span style="background:#0f1c22"></span><span style="background:#d6bac4"></span></div>
+      </div>
+      <aside class="insp"><span class="lbl">Selected</span>
+        <div class="thumb" style="background-image:url(stills/harbour.jpg)"></div>
+        <h4>Harbour road</h4><div class="m">Fog, sodium lamps, long lens. Cold outside, warm in her hands.</div>
+        <span class="lbl">Used in</span>
+        <div class="link" style="margin-top:8px"><b>2 · EXT. HARBOUR ROAD</b><span>Open →</span></div>
+        <div class="link"><b>4 · EXT. PIER</b><span>Open →</span></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="note"><div><div class="n">THE RULES</div><h2>How it holds together</h2></div>
+    <div><ul class="rules">
+      <li><b>White first.</b> Backgrounds are #FFFFFF; the desk under the page is one step off (#F7F7F5). Nothing darker in the chrome.</li>
+      <li><b>Blue means path.</b> The throughline, the current position, the main button, links between words and world. Nothing decorative.</li>
+      <li><b>Red is not a brand colour.</b> It marks revised text and destructive actions, as in a real revision draft.</li>
+      <li><b>Images are the colour.</b> Every room shows the project’s own references, so a horror film and a romance look like different worlds.</li>
+      <li><b>Type:</b> Instrument Serif for titles only (the cinematic note), IBM Plex Sans for the interface, Plex Mono for labels, Courier Prime for the page.</li>
+      <li><b>Depth is light, not texture.</b> Images and pages sit on a soft lit shadow, like transparencies on a lightbox. No grain, no glow, no props.</li>
+      <li><b>The same line everywhere.</b> Website hero, Atlas, scene list, phone bar: one signature that people learn once.</li>
+      <li><b>Dark mode later</b> as “lights off”: graphite, the same blue raised for contrast, images unchanged.</li>
+    </ul></div></div>
+</div>
+</body>
+</html>

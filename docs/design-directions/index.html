@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox — three professional directions</title>
+<link rel="stylesheet" href="../../css/fonts.css">
+<style>
+  :root { --doc-ink:#1d1c1a; --doc-mute:#6b675f; --doc-line:#dedad1; --doc-bg:#fbfaf7; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--doc-bg); color:var(--doc-ink); font:15px/1.6 "IBM Plex Sans", system-ui, sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; padding:56px 32px 96px; }
+  h1 { font:600 40px/1.15 "IBM Plex Serif", Georgia, serif; margin:0 0 12px; letter-spacing:-.01em; }
+  h2 { font:600 26px/1.2 "IBM Plex Serif", Georgia, serif; margin:0 0 6px; }
+  h3 { font:600 13px/1.4 "IBM Plex Sans", sans-serif; text-transform:uppercase; letter-spacing:.08em; color:var(--doc-mute); margin:28px 0 10px; }
+  p { margin:0 0 12px; max-width:72ch; }
+  .lede { font-size:18px; color:#3d3a35; max-width:64ch; }
+  section { border-top:1px solid var(--doc-line); padding-top:40px; margin-top:48px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:32px; align-items:start; }
+  .shot { width:100%; border:1px solid var(--doc-line); border-radius:6px; display:block; }
+  ul.tight { margin:0; padding-left:18px; } ul.tight li { margin:0 0 6px; }
+  .bench { width:100%; border-collapse:collapse; font-size:14px; }
+  .bench th, .bench td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--doc-line); vertical-align:top; }
+  .bench th { font-weight:600; color:var(--doc-mute); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .tag { display:inline-block; font:500 11px/1 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; padding:5px 8px; border-radius:3px; background:#ece9e2; color:#4b4842; vertical-align:middle; margin-left:10px; }
+  .tag.rec { background:#2f4a6b; color:#fff; }
+  .swatches { display:flex; gap:0; border-radius:6px; overflow:hidden; border:1px solid var(--doc-line); margin:14px 0 18px; }
+  .sw { flex:1; padding:46px 10px 10px; font:500 11px/1.35 "IBM Plex Mono", monospace; }
+  .sw b { display:block; font-weight:500; }
+  .verdict { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:16px; }
+  .verdict div { font-size:14px; }
+  .verdict strong { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--doc-mute); margin-bottom:4px; }
+
+  /* ---------- the mock app (themed by CSS variables per direction) ---------- */
+  .app { --r:6px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:var(--bg); color:var(--ink);
+         font-family:var(--ui); font-size:13px; line-height:1.45; box-shadow:0 30px 60px -30px rgba(0,0,0,.35); margin-top:18px; }
+  .bar { height:48px; display:flex; align-items:center; gap:14px; padding:0 16px; background:var(--chrome); border-bottom:1px solid var(--line); color:var(--chrome-ink); }
+  .logo { font:var(--logo-font); letter-spacing:-.01em; }
+  .crumb { color:var(--chrome-mute); } .crumb b { color:var(--chrome-ink); font-weight:500; }
+  .tabs { display:flex; gap:2px; margin-left:18px; }
+  .tab { padding:6px 12px; border-radius:var(--r); color:var(--chrome-mute); }
+  .tab.on { background:var(--tab-on); color:var(--chrome-ink); }
+  .sp { flex:1; }
+  .search { width:220px; height:30px; border:1px solid var(--line); border-radius:var(--r); display:flex; align-items:center; padding:0 10px; color:var(--chrome-mute); background:var(--field); font-size:12px; }
+  .btn { height:30px; padding:0 12px; border-radius:var(--r); display:inline-flex; align-items:center; font-weight:500; font-size:12px; border:1px solid var(--line); color:var(--chrome-ink); background:transparent; }
+  .btn.pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .body { display:grid; grid-template-columns:230px 1fr 260px; height:620px; }
+  .side { background:var(--panel); border-right:1px solid var(--line); padding:14px 10px; overflow:hidden; }
+  .side h6, .insp h6 { margin:14px 8px 6px; font:500 10.5px/1 var(--label); text-transform:uppercase; letter-spacing:.09em; color:var(--mute); }
+  .side h6:first-child { margin-top:2px; }
+  .row { display:flex; gap:10px; align-items:baseline; padding:6px 8px; border-radius:var(--r); color:var(--ink-2); }
+  .row .n { font:500 11px/1 var(--label); color:var(--mute); width:16px; }
+  .row.on { background:var(--sel); color:var(--ink); box-shadow:inset 2px 0 0 var(--accent); }
+  .row small { margin-left:auto; color:var(--mute); font-size:11px; }
+  .stage { background:var(--desk); overflow:hidden; display:flex; flex-direction:column; }
+  .tools { height:40px; display:flex; align-items:center; gap:4px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--bg); color:var(--ink-2); font-size:12px; }
+  .el { padding:4px 10px; border:1px solid var(--line); border-radius:var(--r); color:var(--ink); background:var(--field); }
+  .tb { width:28px; text-align:center; color:var(--mute); font-weight:600; }
+  .page { margin:26px auto 0; width:430px; flex:1; background:var(--page); color:#1b1b1b; box-shadow:var(--page-shadow);
+          padding:44px 46px; font:12px/1.5 "Courier Prime", "Courier New", monospace; }
+  .page p { margin:0 0 12px; }
+  .page .sh { font-weight:700; }
+  .page .ch { margin:0 0 0 150px; }
+  .page .dl { margin:0 60px 12px 80px; }
+  .page .cur { background:var(--caret-wash); box-shadow:inset 2px 0 0 var(--accent); margin-left:-8px; padding-left:8px; }
+  .page .rev { color:var(--revision); }
+  .page .pn { text-align:right; margin:-26px -16px 18px 0; color:#777; }
+  .insp { background:var(--panel); border-left:1px solid var(--line); padding:14px 12px; overflow:hidden; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px; margin:0 0 10px; }
+  .card .t { font:var(--title-font); color:var(--ink); margin-bottom:2px; }
+  .card .m { color:var(--mute); font-size:12px; }
+  .meter { height:4px; background:var(--line); border-radius:2px; margin:10px 0 4px; overflow:hidden; }
+  .meter i { display:block; height:100%; background:var(--accent); }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--sel); color:var(--ink-2); margin:6px 4px 0 0; }
+  .status { height:28px; display:flex; align-items:center; gap:18px; padding:0 16px; border-top:1px solid var(--line); background:var(--chrome); color:var(--chrome-mute); font:11px/1 var(--label); }
+  .status .dot { width:7px; height:7px; border-radius:50%; background:var(--ok); display:inline-block; margin-right:6px; }
+
+  /* atlas strip */
+  .atlas { padding:22px 22px 26px; background:var(--desk); border-top:1px solid var(--line); }
+  .atlas-h { display:flex; align-items:baseline; gap:14px; margin-bottom:14px; }
+  .atlas-h .t { font:var(--hero-font); color:var(--ink); }
+  .atlas-h .m { color:var(--mute); }
+  .stages { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+  .stg { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; min-height:150px; display:flex; flex-direction:column; }
+  .stg .k { font:500 10.5px/1 var(--label); letter-spacing:.09em; text-transform:uppercase; color:var(--mute); }
+  .stg .t { font:var(--title-font); color:var(--ink); margin:8px 0 6px; }
+  .stg .m { color:var(--ink-2); font-size:12px; flex:1; }
+  .stg.now { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .stg .go { margin-top:10px; color:var(--accent-text); font-weight:500; font-size:12px; }
+
+  /* ---------- the three directions ---------- */
+  .d-manuscript { --bg:#F7F5F0; --chrome:#F7F5F0; --chrome-ink:#1D1C1A; --chrome-mute:#76716A; --tab-on:#E9E5DC;
+    --panel:#F1EEE7; --desk:#E9E6DF; --card:#FFFFFF; --page:#FFFFFF; --field:#FFFFFF; --line:#DDD8CD; --sel:#E6E1D6;
+    --ink:#1D1C1A; --ink-2:#47443E; --mute:#857F74; --accent:#2F4A6B; --accent-text:#2F4A6B; --on-accent:#FFFFFF;
+    --caret-wash:rgba(47,74,107,.07); --revision:#8C2F25; --ok:#4E7A57;
+    --page-shadow:0 1px 2px rgba(29,28,26,.08), 0 12px 28px -14px rgba(29,28,26,.28);
+    --ui:"IBM Plex Sans", system-ui, sans-serif; --label:"IBM Plex Mono", monospace;
+    --logo-font:600 17px/1 "IBM Plex Serif", Georgia, serif; --title-font:600 15px/1.3 "IBM Plex Serif", Georgia, serif;
+    --hero-font:600 26px/1.1 "IBM Plex Serif", Georgia, serif; }
+  .d-posthouse { --bg:#17191C; --chrome:#121315; --chrome-ink:#E7E8EA; --chrome-mute:#8E939A; --tab-on:#25282D;
+    --panel:#1A1C1F; --desk:#0F1012; --card:#202327; --page:#F2F0EA; --field:#141518; --line:#2C2F34; --sel:#262A30;
+    --ink:#E7E8EA; --ink-2:#B6BAC0; --mute:#80858D; --accent:#C9A46A; --accent-text:#D8B97F; --on-accent:#17130C;
+    --caret-wash:rgba(201,164,106,.14); --revision:#9A3B2C; --ok:#7FB08A;
+    --page-shadow:0 0 0 1px rgba(0,0,0,.4), 0 20px 50px -20px rgba(0,0,0,.8);
+    --ui:"IBM Plex Sans", system-ui, sans-serif; --label:"IBM Plex Mono", monospace;
+    --logo-font:600 16px/1 "IBM Plex Sans", sans-serif; --title-font:600 14px/1.3 "IBM Plex Sans", sans-serif;
+    --hero-font:600 24px/1.1 "IBM Plex Sans", sans-serif; }
+  .d-office { --bg:#FFFFFF; --chrome:#FFFFFF; --chrome-ink:#15171A; --chrome-mute:#69707A; --tab-on:#EEF0F3;
+    --panel:#F7F8FA; --desk:#F0F2F5; --card:#FFFFFF; --page:#FFFFFF; --field:#FFFFFF; --line:#E3E6EA; --sel:#E9ECF7;
+    --ink:#15171A; --ink-2:#434950; --mute:#7A818B; --accent:#3D4FC4; --accent-text:#3D4FC4; --on-accent:#FFFFFF;
+    --caret-wash:rgba(61,79,196,.07); --revision:#B4372A; --ok:#2E8A5F;
+    --page-shadow:0 1px 3px rgba(21,23,26,.08), 0 8px 24px -12px rgba(21,23,26,.18);
+    --ui:"DM Sans", system-ui, sans-serif; --label:"DM Mono", monospace;
+    --logo-font:700 16px/1 "DM Sans", sans-serif; --title-font:600 14px/1.3 "DM Sans", sans-serif;
+    --hero-font:700 24px/1.1 "DM Sans", sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Lightbox: from “darkroom” to a writer’s instrument</h1>
+  <p class="lede">The problem isn’t only the red. It’s that the interface is <em>performing</em> a film metaphor (safelight, clothesline, pegs, Polaroids, grease-pencil circles, film-rebate rulers) instead of getting out of the way. Serious tools are quiet. Below: what professional writing tools have in common, three directions built on the same screen, and a recommendation.</p>
+
+  <section>
+    <h2>What’s making it feel unprofessional</h2>
+    <div class="grid2">
+      <img class="shot" src="current-atlas.png" alt="Current Atlas screen: dark red room, prints pegged on a line">
+      <div>
+        <ul class="tight">
+          <li><b>Red is doing every job.</b> Brand, primary button, “current stage” circle, lamp glow, export, mobile Write key. When one saturated colour means everything it reads as loud, and red specifically reads as error / alarm.</li>
+          <li><b>Skeuomorphic props.</b> Pegs, twine, a hanging lamp, Polaroid borders, wind physics. Charming once; to a working writer it signals “toy”, and it hides the real information (scene counts, progress) inside decoration.</li>
+          <li><b>Too many typefaces.</b> Instrument Serif, DM Sans, DM Mono, Big Shoulders, Courier Prime, plus italics in the cards. Pro tools use one UI family and the screenplay font.</li>
+          <li><b>Texture and noise.</b> Grain on the top bar, ruler ticks, vignette, glow. Each adds “mood”, together they add fatigue.</li>
+          <li><b>The screenplay room is actually close.</b> White page, Courier, simple toolbar. It’s the Atlas and chrome around it that undercut it.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the professional tools share</h2>
+    <p>Looking at Final Draft 13, Highland 2, Arc Studio Pro, WriterDuet, Fade In, Scrivener, iA Writer and Ulysses, and on the film side Frame.io and DaVinci Resolve:</p>
+    <table class="bench">
+      <tr><th>Tool</th><th>Chrome</th><th>Accent</th><th>What writers say</th></tr>
+      <tr><td>Highland 2</td><td>Warm off-white, light grey sidebar</td><td>Almost none</td><td>“Easy on the eyes… nothing more. Not cluttered.” Praised against Final Draft’s “early-aughts” look.</td></tr>
+      <tr><td>Arc Studio Pro</td><td>White, cool greys</td><td>One blue-violet</td><td>“Clean, crisp… keeps you focused.” Distraction-free mode is a selling point.</td></tr>
+      <tr><td>Final Draft 13</td><td>Grey/blue, dense toolbars</td><td>Blue</td><td>Industry standard, but “interface feels dated.” Credibility comes from the .fdx file, not the look.</td></tr>
+      <tr><td>iA Writer / Ulysses</td><td>Near-monochrome</td><td>Blue caret / one soft accent</td><td>Typography <em>is</em> the design.</td></tr>
+      <tr><td>Frame.io / Resolve</td><td>Dark graphite</td><td>Small, desaturated</td><td>Post-production credibility: dark chrome so the picture is the brightest thing.</td></tr>
+    </table>
+    <h3>The rules that fall out of this</h3>
+    <ul class="tight">
+      <li><b>The page is the brightest, most important object.</b> Everything else steps back.</li>
+      <li><b>Neutrals carry ~95% of the UI.</b> Warm neutrals read “paper / craft”, cool neutrals read “tool / technical”. Pure grey rarely looks intentional.</li>
+      <li><b>One accent, used for “you are here” and the primary action only.</b> Blue/ink, slate or brass. Never red as the brand: red is reserved for revisions and destructive actions (that’s also screenwriting convention: revision colours, deletions).</li>
+      <li><b>Information over illustration.</b> Show scene counts, page counts, progress. The metaphor can live in the <em>name</em> (Lightbox, Atlas), not in props.</li>
+      <li><b>Two typefaces:</b> one UI family + Courier for the script. A serif for titles is optional.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== A ===================== -->
+  <section>
+    <h2>A · Manuscript <span class="tag rec">Recommended</span></h2>
+    <p>Warm paper neutrals, deep ink-blue accent, IBM Plex Sans with Plex Serif for titles. Feels like a good notebook and a literary publisher: calm, serious, made for long sessions. Closest to Highland and Ulysses, but with the story-development depth they don’t have. Keeps your “warm studio” personality without the theatre.</p>
+    <div class="swatches">
+      <div class="sw" style="background:#F7F5F0;color:#1D1C1A"><b>Paper</b>#F7F5F0</div>
+      <div class="sw" style="background:#E9E6DF;color:#1D1C1A"><b>Desk</b>#E9E6DF</div>
+      <div class="sw" style="background:#DDD8CD;color:#1D1C1A"><b>Rule</b>#DDD8CD</div>
+      <div class="sw" style="background:#857F74;color:#fff"><b>Mute</b>#857F74</div>
+      <div class="sw" style="background:#1D1C1A;color:#fff"><b>Ink</b>#1D1C1A</div>
+      <div class="sw" style="background:#2F4A6B;color:#fff"><b>Accent · ink blue</b>#2F4A6B</div>
+      <div class="sw" style="background:#8C2F25;color:#fff"><b>Revisions only</b>#8C2F25</div>
+    </div>
+    <div class="app d-manuscript" data-mock></div>
+    <div class="verdict"><div><strong>Strengths</strong>Most “writerly”. The white page sits naturally on warm paper. Accessible contrast everywhere. Easy to add a dark mode later (from B’s values).</div><div><strong>Risks</strong>Quiet: the film identity has to come from content (scene numbers, sluglines, boards), not colour. Needs discipline to keep it from going beige.</div></div>
+  </section>
+
+  <!-- ===================== B ===================== -->
+  <section>
+    <h2>B · Post House</h2>
+    <p>Dark graphite chrome, brass accent, IBM Plex Sans and Plex Mono labels. The language of edit suites and colour grading: the page glows in the middle of a dark room. Most “film industry”. Keeps a hint of your darkroom idea, done the way professional post tools do it.</p>
+    <div class="swatches">
+      <div class="sw" style="background:#0F1012;color:#E7E8EA"><b>Desk</b>#0F1012</div>
+      <div class="sw" style="background:#17191C;color:#E7E8EA"><b>Chrome</b>#17191C</div>
+      <div class="sw" style="background:#202327;color:#E7E8EA"><b>Card</b>#202327</div>
+      <div class="sw" style="background:#2C2F34;color:#E7E8EA"><b>Rule</b>#2C2F34</div>
+      <div class="sw" style="background:#E7E8EA;color:#17191C"><b>Ink</b>#E7E8EA</div>
+      <div class="sw" style="background:#C9A46A;color:#17130C"><b>Accent · brass</b>#C9A46A</div>
+      <div class="sw" style="background:#F2F0EA;color:#17191C"><b>Page</b>#F2F0EA</div>
+    </div>
+    <div class="app d-posthouse" data-mock></div>
+    <div class="verdict"><div><strong>Strengths</strong>Instantly reads “filmmaker”. Premium. Visual boards and reference images look great on dark.</div><div><strong>Risks</strong>A bright page in a dark room tires the eyes over hours of writing. Many writers prefer light. Best offered as the dark mode of A rather than the only look.</div></div>
+  </section>
+
+  <!-- ===================== C ===================== -->
+  <section>
+    <h2>C · Production Office</h2>
+    <p>White and cool grey, a single indigo accent, DM Sans throughout. The modern SaaS look of Arc Studio, Linear and Notion: organised, efficient, collaborative.</p>
+    <div class="swatches">
+      <div class="sw" style="background:#FFFFFF;color:#15171A"><b>Chrome</b>#FFFFFF</div>
+      <div class="sw" style="background:#F7F8FA;color:#15171A"><b>Panel</b>#F7F8FA</div>
+      <div class="sw" style="background:#E3E6EA;color:#15171A"><b>Rule</b>#E3E6EA</div>
+      <div class="sw" style="background:#7A818B;color:#fff"><b>Mute</b>#7A818B</div>
+      <div class="sw" style="background:#15171A;color:#fff"><b>Ink</b>#15171A</div>
+      <div class="sw" style="background:#3D4FC4;color:#fff"><b>Accent · indigo</b>#3D4FC4</div>
+      <div class="sw" style="background:#2E8A5F;color:#fff"><b>Success</b>#2E8A5F</div>
+    </div>
+    <div class="app d-office" data-mock></div>
+    <div class="verdict"><div><strong>Strengths</strong>Clearly “professional software”. Familiar to anyone who uses modern tools. Scales well to teams and collaboration.</div><div><strong>Risks</strong>Generic. Lightbox would look like every other productivity app and lose the creative warmth that makes it yours. Arc Studio already owns this look.</div></div>
+  </section>
+
+  <section>
+    <h2>Recommendation</h2>
+    <p><b>Go with A · Manuscript as the default, and build B · Post House as its dark mode.</b> Writers get a calm, light, serious workspace for long sessions; filmmakers who prefer a dark room get one that looks like their edit suite. Both share the same layout, type (IBM Plex + Courier Prime, already bundled) and rules.</p>
+    <h3>What changes in the app</h3>
+    <ul class="tight">
+      <li><b>Palette:</b> replace the red token family with ink blue as the single accent; red becomes <em>revision/destructive only</em>. Export PDF becomes a normal button, not a red one.</li>
+      <li><b>Atlas:</b> retire the clothesline, pegs, lamp, wind and Polaroids. Five stage cards in a row with real numbers (words, scenes, open questions) and a clear “Continue Scene 02” — as in the strip under each mock above.</li>
+      <li><b>Type:</b> drop Instrument Serif, Big Shoulders and DM; standardise on IBM Plex Sans / Serif / Mono + Courier Prime for the page.</li>
+      <li><b>Texture:</b> remove grain, ruler ticks, glows and vignettes from the chrome.</li>
+      <li><b>Mobile:</b> same tokens; the bottom bar keeps its layout, the Write key becomes ink blue.</li>
+    </ul>
+    <p>Nothing about storage, pagination, export or the editor’s behaviour needs to change: this is a token and Atlas-component change.</p>
+  </section>
+</div>
+
+<template id="mock">
+  <div class="bar">
+    <span class="logo">Lightbox</span>
+    <span class="crumb">/ <b>Sweet Drift</b></span>
+    <div class="tabs"><span class="tab">Atlas</span><span class="tab">Develop</span><span class="tab on">Write</span><span class="tab">Visuals</span><span class="tab">Sequence</span><span class="tab">Breakdown</span></div>
+    <span class="sp"></span>
+    <span class="search">Find anything&nbsp;&nbsp;⌘K</span>
+    <span class="btn">Share</span><span class="btn pri">Export PDF</span>
+  </div>
+  <div class="body">
+    <aside class="side">
+      <h6>Scenes</h6>
+      <div class="row"><span class="n">1</span>INT. CONFECTIONERY — NIGHT<small>1⅛</small></div>
+      <div class="row on"><span class="n">2</span>EXT. HARBOUR ROAD — CONT.<small>⅜</small></div>
+      <div class="row"><span class="n">3</span>INT. MAYA’S FLAT — LATER<small>2</small></div>
+      <div class="row"><span class="n">4</span>EXT. PIER — DAWN<small>1½</small></div>
+      <h6>Characters</h6>
+      <div class="row">Maya<small>12</small></div>
+      <div class="row">Tomas<small>7</small></div>
+      <h6>Research</h6>
+      <div class="row">Can sugar hold heat memory?</div>
+      <div class="row">Harbour fog, 1950s</div>
+    </aside>
+    <main class="stage">
+      <div class="tools"><span class="el">Dialogue ▾</span><span class="tb">B</span><span class="tb"><i>I</i></span><span class="tb"><u>U</u></span><span class="sp"></span><span>Page 2 of 7 · Original draft</span></div>
+      <div class="page">
+        <p class="pn">2.</p>
+        <p class="sh">EXT. HARBOUR ROAD — CONTINUOUS</p>
+        <p>Fog rolls off the water. Maya steps out, a paper cone of spun sugar held close like a candle.</p>
+        <p class="ch">MAYA</p>
+        <p class="dl cur">It is just sugar, Tomas.</p>
+        <p class="ch">TOMAS</p>
+        <p class="dl">Then why is it <span class="rev">still warm?</span></p>
+        <p>She doesn’t answer. Behind them, the shop lights go out one by one.</p>
+      </div>
+    </main>
+    <aside class="insp">
+      <h6>This scene</h6>
+      <div class="card"><div class="t">Harbour Road</div><div class="m">Maya hides what the sugar can do.</div><span class="chip">Maya</span><span class="chip">Tomas</span><span class="chip">Night</span></div>
+      <h6>Draft</h6>
+      <div class="card"><div class="m">7 of 100 pages</div><div class="meter"><i style="width:7%"></i></div><div class="m">2 of 24 scenes written</div></div>
+      <h6>Note</h6>
+      <div class="card"><div class="m">Plant the warmth here; pay it off on the pier.</div></div>
+    </aside>
+  </div>
+  <div class="atlas">
+    <div class="atlas-h"><span class="t">Sweet Drift</span><span class="m">Story Atlas · a candy maker finds the sugar she spins can hold memories</span><span class="sp"></span><span class="btn pri">Continue Scene 02 →</span></div>
+    <div class="stages">
+      <div class="stg"><span class="k">01 · Spark</span><div class="t">Premise</div><div class="m">Logline set · 2 of 8 questions answered</div><div class="meter"><i style="width:25%"></i></div></div>
+      <div class="stg"><span class="k">02 · World</span><div class="t">Characters & places</div><div class="m">1 character · 0 locations · 0 objects</div><div class="meter"><i style="width:10%"></i></div></div>
+      <div class="stg"><span class="k">03 · Research</span><div class="t">Notes</div><div class="m">2 notes · 1 open question</div><div class="meter"><i style="width:40%"></i></div></div>
+      <div class="stg now"><span class="k">04 · Screenplay</span><div class="t">Draft</div><div class="m">2 of 24 scenes · 7 pages</div><div class="meter"><i style="width:8%"></i></div><span class="go">Last worked on · Continue →</span></div>
+      <div class="stg"><span class="k">05 · Visual language</span><div class="t">Boards</div><div class="m">0 boards · 0 references</div><div class="meter"><i style="width:0"></i></div></div>
+    </div>
+  </div>
+  <div class="status"><span><span class="dot"></span>Saved on this device</span><span>Courier Prime 12 pt</span><span>US Letter</span></div>
+</template>
+<script>
+  const tpl = document.getElementById('mock');
+  document.querySelectorAll('[data-mock]').forEach(el => el.appendChild(tpl.content.cloneNode(true)));
+</script>
+</body>
+</html>

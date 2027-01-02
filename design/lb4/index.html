@@ -98,6 +98,11 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 </main>
 <footer id="rail"></footer>
 </div>
+<script>
+  // failsafe: if the main script fails to load in this viewer, say so instead of hanging on the power screen
+  addEventListener('error', e => { const s = document.querySelector('#power .s'); if (s && !window.__lbStarted) s.textContent = 'could not start: ' + (e.message || e.target && e.target.src || 'script error'); }, true);
+  setTimeout(() => { const s = document.querySelector('#power .s'); if (s && !window.__lbStarted) s.textContent = 'could not start: the main script did not load'; }, 8000);
+</script>
 <script type="importmap">{"imports":{"three":"../lb2/lib/three.module.min.js"}}</script>
 <script type="module">
 import { createPrint } from './print3d.js';
@@ -105,6 +110,8 @@ import * as SFX from './sound.js';
 
 /* ---------- the story, as data (sample; not a real script) ---------- */
 const Q = new URLSearchParams(location.search);
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+window.__lbStarted = true;
 let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const PLACES = ['RECORDS OFFICE','RIVER STEPS','MIRA\'S FLAT','CANTEEN','POLICE STORE','ARCHIVE B2','ROOFTOP','INDEX ROOM','RAO\'S CAR','LOADING BAY','ARCHIVE B3','STAIRWELL','FERRY','TRAM DEPOT','RAO\'S OFFICE','ARCHIVE B4'];
 const CAST = ['MIRA','RAO','ARCHIVIST','THE VOICE','NEHA'], P_IN = [.86,.42,.28,.16,.22];
@@ -474,9 +481,9 @@ function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(n
   if (!quiet) { reveal = 0; revealDur = .5; SFX.mode(); if (m === 'write') SFX.page(); }
   SFX.motorRun(m === 'sequence' ? K.sequence[2] : 0); lastSel = -1; paintKnobs(); }
 const sndBtn = document.getElementById('snd'), sndW = document.getElementById('sndw');
-function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; localStorage.setItem('lb4-sound', v ? '1' : '0'); }
+function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; store.set('lb4-sound', v ? '1' : '0'); }
 sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SFX.tap(); };
-setSound(localStorage.getItem('lb4-sound') !== '0');
+setSound(store.get('lb4-sound') !== '0');
 addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
 addEventListener('keydown', e => { SFX.unlock(); if (document.activeElement === pin || booting) return;
   if (/^[1-6]$/.test(e.key)) setMode(MODES[+e.key - 1].id);
@@ -505,8 +512,9 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
   requestAnimationFrame(loop); }
-Promise.all(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))).then(() => { fit(); new ResizeObserver(fit).observe(stage);
-  P = createPrint(plateEl); P.state.light = K.atlas[1]; engrave(); setMode(mode, true); requestAnimationFrame(loop);
+Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => { fit(); new ResizeObserver(fit).observe(stage);
+  try { P = createPrint(plateEl); P.state.light = K.atlas[1]; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }
+  setMode(mode, true); requestAnimationFrame(loop);
   const pw = document.getElementById('power');
   if (Q.get('power') === '0') { pw.remove(); bootT = 9; power = 1; sweep = 1; paintKnobs(); return; }
   booting = true; power = 0; sweep = 0; paintKnobs(); document.body.classList.add('booting');

@@ -2,7 +2,7 @@
 // Each scene is a spoke; each line of the scene a hairline cut, as long as its words; dialogue ends in a punched dot.
 // Characters run as tracks around the rim, cut where they appear. Unwritten scenes are a faint scribe line.
 // Today's scene is inlaid in orange enamel. One low raking light: the grooves read only because light and shadow agree.
-import * as THREE from 'three';
+import * as THREE from '../lb2/lib/three.module.min.js';
 import { RoomEnvironment } from '../lb2/lib/RoomEnvironment.js';
 
 const PW = 1536, PH = 1980, U = 1.5;                       // plate canvas, px

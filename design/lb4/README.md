@@ -180,3 +180,14 @@ Changes:
 - The helper's mini-map draws every fourth frame.
 - The 3D plate renders at most at 1.5× pixel ratio. When nothing on it moves, it redraws once every six frames. Select, engrave and resize wake it.
 - Adaptive resolution: if frames average over 21 ms for 1.2 s (after the first 4 s), the canvas steps its pixel ratio down by 0.35, to no lower than 1, and the plate follows.
+
+## Round 11: your own scripts, from your own browser
+- `project.js` reads the workspace's save in this browser: IndexedDB `lightbox-portable-v64`, store `workspace`, key `current`. The workspace at `/studio` writes there, and its `/api/workspace` calls are answered locally. Nothing is fetched or sent. A browser with no save gets the sample, and no empty database is created.
+- The project shown is `?project=<id>`, else the one picked in LB-4, else the workspace's last-opened one, else the most recently updated one. The header title opens a menu of your scripts plus the sample.
+- It reads the active draft's screenplay documents (not trash, included only) in binder order. Each scene heading starts a scene.
+  - Scene length in eighths comes from printed-line estimates: 58 characters of action or 35 of dialogue to a line, 55 lines to a page.
+  - Cast is whoever speaks, with extensions stripped, ranked by number of scenes, up to 6.
+  - Day or night comes from the heading. "Written" means the scene has anything besides its heading.
+  - Day is the number of days since the project was created, and the day dial's scene count is linear over that.
+- Write shows the scene's real lines, read-only, and the supervisor points to the workspace for editing. The sample's margin notes and its hard-coded page 38 / scene 14 are gone.
+- Works from one scene up (tested with 1 and 12 scenes). Breakdown strips are capped at 34 px wide.

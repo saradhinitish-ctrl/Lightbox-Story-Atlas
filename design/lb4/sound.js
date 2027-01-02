@@ -92,7 +92,13 @@ export function mode(m = 'atlas', dir = 1) {
   voices.forEach(v => { try { v.g.gain.cancelScheduledValues(ctx.currentTime); v.g.gain.setTargetAtTime(0, ctx.currentTime, .025); v.s.stop(ctx.currentTime + .12); } catch {} });
   const tilt = 1 + dir * .02;
   play(take('latch'), { gain: .42 * db(rnd(-1.5, 1.5)) * (fast ? .7 : 1), rate: rnd(.96, 1.04) * tilt });
-  play(take(m), { gain: .5 * db(rnd(-1.5, 1.5)) * (fast ? .45 : 1), rate: rnd(.96, 1.04) * tilt, when: rnd(.03, .06), offset: rnd(0, .012), dur: fast ? .22 : null, fade: fast ? .08 : .12 });
+  pend = { m, tilt, fast };
+}
+// the machine's own sound waits for the machine: it plays when the caller says that machine has started up on screen (the page rolls in, the reels spin up)
+let pend = null;
+export function machine(m) {
+  if (!ok() || !pend || pend.m !== m) return; const { tilt, fast } = pend; pend = null;
+  play(take(m), { gain: .5 * db(rnd(-1.5, 1.5)) * (fast ? .45 : 1), rate: rnd(.96, 1.04) * tilt, offset: rnd(0, .012), dur: fast ? .22 : null, fade: fast ? .08 : .12 });
 }
 export const page = () => sample('page', .35);
 export const engrave = () => { if (gate('engrave', 400)) sample('engrave', .22, 1.1); };

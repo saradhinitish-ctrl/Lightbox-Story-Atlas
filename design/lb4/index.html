@@ -647,7 +647,7 @@ function stepRoom(dt) {
   if (CAM.e < 1) CAM.e = Math.min(1, CAM.e + dt / CAM.dur);
   const st = settled(); if (st !== wasSettled) { wasSettled = st; const vis = on => on ? 'visible' : 'hidden';
     plateEl.style.visibility = vis(st && mode === 'atlas'); pageEl.style.visibility = vis(st && mode === 'write');
-    if (st && mode === 'write') { pageEl.classList.remove('feed'); void pageEl.offsetWidth; pageEl.classList.add('feed'); }
+    if (st && mode === 'write') { pageEl.classList.remove('feed'); void pageEl.offsetWidth; pageEl.classList.add('feed'); SFX.machine('write'); }
     if (st) { SUP.landed(); TOUR.landed(); } }
 }
 // draw one machine into its own buffer, the same code that draws the stage, so the room is always the real thing
@@ -914,6 +914,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF, K.atlas[1] ? S.slice(0, WRITTEN).map((_, i) => i).filter(i => markOf(i, K.atlas[1])) : []); lastSel = curF; }
   HITS = []; g.clearRect(0, 0, W, H);
   stepRoom(dt);
+  if (mode !== 'write' && !inRoom && CAM.e > .2) SFX.machine(mode);   // the same moment its entrance starts
   if (settled()) { REGS = {}; DRAW[mode](); } else drawRoom(); bloom();
   if (xf < 1) { // the old screen leaves like a frame pulled down through the gate: a short, accelerating pull as the shutter closes over it
     xf = Math.min(1, xf + dt / .42); const p = xf * xf, off = -xdir * p * cv.height * .28;

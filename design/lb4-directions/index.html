@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox: three directions</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(../lb2/fonts/instrument-serif.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";src:url(../lb2/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000}
+@font-face{font-family:"DM Mono";src:url(../lb2/fonts/dm-mono.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";src:url(../lb2/fonts/courier-prime.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";src:url(../lb2/fonts/courier-prime-700.woff2) format("woff2");font-weight:700}
+:root{--sig:#F0561F;--serif:"Instrument Serif",serif;--sans:"DM Sans",sans-serif;--mono:"DM Mono",monospace;--type:"Courier Prime",monospace}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+.v{position:fixed;inset:0;display:none}
+body[data-v=a] #A,body[data-v=b] #B,body[data-v=c] #C{display:grid}
+
+/* ===== A · MANUSCRIPT: the page is the interface; everything else is typography around it ===== */
+#A{background:#fff;color:#0c0c0c;grid-template-columns:330px 1fr 330px;grid-template-rows:56px 1fr 74px;font:400 13px/1.5 var(--sans)}
+#A .head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid #0c0c0c;font:400 12px var(--mono)}
+#A .head b{font:400 22px var(--serif);letter-spacing:-.2px}
+#A .head nav{display:flex;gap:26px}#A .head nav span{color:#8a8a86}#A .head nav .on{color:#0c0c0c;border-bottom:2px solid var(--sig);padding-bottom:2px}
+#A .left{padding:34px 40px;border-right:1px solid #e6e6e3;display:flex;flex-direction:column}
+#A .num{font:400 260px/.78 var(--serif);letter-spacing:-10px;margin-left:-10px}
+#A .slug{font:700 15px var(--type);margin-top:22px;letter-spacing:.2px}
+#A .meta{margin-top:10px;font:400 12px var(--mono);color:#6d6d69;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+#A .meta b{font-weight:400;color:#0c0c0c}
+#A .cast{margin-top:auto;font:400 12px var(--mono)}
+#A .cast div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #e6e6e3}
+#A .pagewrap{overflow:hidden;display:flex;justify-content:center;padding-top:40px;background:linear-gradient(#f4f4f2,#f4f4f2) center/100% 100%}
+#A .page{width:612px;background:#fff;box-shadow:0 0 0 1px #e2e2df;padding:62px 72px 0 108px;font:400 14.5px/17.4px var(--type);position:relative}
+#A .page p{margin:0 0 17.4px}#A .page .s{font-weight:700;display:flex;justify-content:space-between;margin-left:-44px;margin-right:-30px}
+#A .page .ch{margin:0 0 0 190px}#A .page .pa{margin:0 0 0 140px}#A .page .di{margin:0 0 17.4px 90px;width:310px}
+#A .page .pn{position:absolute;right:62px;top:30px}
+#A .page mark{background:none;box-shadow:inset 0 -6px 0 rgba(240,86,31,.22)}
+#A .caret{display:inline-block;width:2px;height:16px;background:var(--sig);vertical-align:-3px}
+#A .right{padding:34px 40px;border-left:1px solid #e6e6e3;font:400 12.5px/1.5 var(--sans)}
+#A .right h3{font:400 30px var(--serif);margin-bottom:14px}
+#A .note{padding:12px 0;border-top:1px solid #e6e6e3;display:grid;grid-template-columns:34px 1fr}
+#A .note i{font:400 11px var(--mono);font-style:normal;color:#8a8a86}
+#A .note.sig i{color:var(--sig)}
+#A .spine{grid-column:1/-1;border-top:1px solid #0c0c0c;display:flex;align-items:center;gap:22px;padding:0 40px;font:400 11px var(--mono);color:#6d6d69}
+#A .ticks{flex:1;height:30px;display:flex;align-items:flex-end;gap:2px}
+#A .ticks i{flex:var(--w);height:var(--h);background:#0c0c0c}#A .ticks i.t{background:#dcdcd8}#A .ticks i.o{background:var(--sig)}
+
+/* ===== B · BLACK INSTRUMENT: the whole screen is one machine; the story lives on its display as tape ===== */
+#B{background:#121314;color:#E9E8E3;grid-template-rows:64px minmax(0,1fr) 210px;font:400 12px var(--sans);
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+#B .top{display:flex;align-items:center;justify-content:space-between;padding:0 36px;font:500 10px var(--mono);letter-spacing:2px;color:#6f706d;text-transform:uppercase}
+#B .top b{font:400 24px var(--serif);letter-spacing:0;text-transform:none;color:#E9E8E3}
+#B .glass{margin:0 36px;border-radius:10px;background:#050506;box-shadow:inset 0 0 0 1px #000,0 0 0 6px #1d1e20,0 0 0 7px #2c2d30,inset 0 20px 60px rgba(255,255,255,.02);position:relative;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;padding:26px 30px}
+#B .gl1{display:flex;justify-content:space-between;align-items:baseline;font:400 14px var(--mono)}
+#B .gl1 em{font-style:normal;color:var(--sig)}
+#B .gl1 .big{font:400 64px/1 var(--serif);letter-spacing:-1px}
+#B svg{width:100%;height:100%}
+#B .gl3{display:flex;gap:34px;font:400 11px var(--mono);color:#6b6c69}
+#B .gl3 span::before{content:"●";margin-right:8px;color:#E9E8E3}#B .gl3 span.s::before{color:var(--sig)}
+#B .deck{display:grid;grid-template-columns:repeat(6,auto) 1fr repeat(5,auto);align-items:center;gap:26px;padding:0 48px}
+#B .kn{display:flex;flex-direction:column;align-items:center;gap:10px;font:500 9.5px var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:#7a7b78}
+#B .kn i{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 42% 32%,#3a3b3e,#1b1c1e 65%,#0e0f10);box-shadow:0 0 0 1px #000,0 6px 0 #070708,0 14px 24px -8px #000,inset 0 1px 0 rgba(255,255,255,.12);position:relative}
+#B .kn i::after{content:"";position:absolute;left:50%;top:8px;width:2px;height:16px;margin-left:-1px;background:#E9E8E3;border-radius:1px;transform-origin:1px 29px;transform:rotate(var(--r))}
+#B .kn.s i{background:radial-gradient(circle at 42% 32%,#ff8a55,var(--sig) 60%,#a9390d);box-shadow:0 0 0 1px #000,0 6px 0 #6e2406,0 14px 24px -8px #000}
+#B .kn b{font:400 12px var(--mono);letter-spacing:0;color:#E9E8E3;text-transform:none}
+#B .key{display:flex;flex-direction:column;align-items:center;gap:10px;font:500 9.5px var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:#7a7b78}
+#B .key i{width:58px;height:58px;border-radius:8px;background:linear-gradient(#2a2b2e,#1f2023);box-shadow:0 0 0 1px #000,0 5px 0 #070708,inset 0 1px 0 rgba(255,255,255,.1);position:relative}
+#B .key i::before{content:"";position:absolute;left:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#333}
+#B .key.on i::before{background:var(--sig);box-shadow:0 0 8px var(--sig)}
+#B .sep{height:120px;width:1px;background:#242528}
+
+/* ===== C · DRAFTING SHEET: the story drawn like an architectural elevation, with a title block ===== */
+#C{background:#fff;color:#14171c;font:400 11px var(--mono);padding:26px;grid-template-rows:1fr}
+#C .sheet{border:1.5px solid #14171c;position:relative;display:grid;grid-template-columns:1fr 330px}
+#C .draw{position:relative;border-right:1.5px solid #14171c}
+#C .draw svg{position:absolute;inset:0;width:100%;height:100%}
+#C .tb{display:grid;grid-template-rows:auto auto 1fr auto auto}
+#C .tb>div{border-bottom:1px solid #14171c;padding:14px 18px}
+#C .tb h1{font:400 44px/.95 var(--serif);letter-spacing:-.5px}
+#C .tb .k{font:400 9px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:#7a7f87;display:block;margin-bottom:4px}
+#C .tb .g{display:grid;grid-template-columns:1fr 1fr;padding:0}#C .tb .g div{padding:12px 18px;border-right:1px solid #14171c}#C .tb .g div:nth-child(2n){border-right:0}#C .tb .g div:nth-child(n+3){border-top:1px solid #14171c}
+#C .tb .g b{font:400 20px var(--serif);font-weight:400}
+#C .tb ol{list-style:none;padding:0;margin:0}#C .tb li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:6px 0;border-top:1px dotted #b5b9c0}
+#C .tb li i{font-style:normal;width:18px;height:18px;border:1px solid #14171c;border-radius:50%;display:grid;place-items:center;font-size:9px}
+#C .tb li.o i{border-color:var(--sig);color:var(--sig)}
+#C .tb .stamp{display:flex;justify-content:space-between;align-items:center}
+#C .tb .stamp b{font:400 56px/1 var(--serif)}
+</style>
+</head>
+<body data-v="a">
+
+<!-- A -->
+<section class="v" id="A">
+  <header class="head"><b>The Quiet Hour</b><nav><span>story</span><span>world</span><span class="on">script</span><span>visuals</span><span>breakdown</span></nav><span>third draft · blue rev. · saved 14:32</span></header>
+  <aside class="left">
+    <div class="num">14</div>
+    <div class="slug">INT. ARCHIVE – NIGHT</div>
+    <div class="meta"><span>length</span><b>2 5/8 pp</b><span>pages</span><b>38 – 40</b><span>act</span><b>IIa, five before the midpoint</b><span>written</span><b>tonight, 46 min</b></div>
+    <div class="cast"><div><span>mira</span><span>24 lines</span></div><div><span>the voice</span><span>9</span></div><div><span>archivist</span><span>—</span></div></div>
+  </aside>
+  <main class="pagewrap"><div class="page">
+    <span class="pn">38.</span>
+    <p class="s"><span>14</span><span>INT. ARCHIVE – NIGHT</span><span>14</span></p>
+    <p>Rows of grey boxes run further than the building should allow. One lamp. MIRA (30s) pulls a folder marked 1987 and freezes.</p>
+    <p>Inside: a page of notes. <mark>Her handwriting. Her loops on the y's.</mark></p>
+    <p class="ch">MIRA</p><p class="pa">(under her breath)</p><p class="di">That's my writing.</p>
+    <p>The lamp flickers. Somewhere in the stacks, a drawer slides shut.</p>
+    <p class="ch">THE VOICE (O.S.)</p><p class="di">You took your time.</p>
+    <p>Mira turns. Nobody. Just the aisle, and the lamp, and the dark past it.</p>
+    <p class="ch">MIRA</p><p class="di">Who filed this?<span class="caret"></span></p>
+  </div></main>
+  <aside class="right">
+    <h3>Margin</h3>
+    <div class="note sig"><i>l. 4</i><span>Hold on the loops. This is the image the trailer will cut to.</span></div>
+    <div class="note"><i>l. 9</i><span>Voice should be closer than the drawer. Sound first, then light.</span></div>
+    <div class="note"><i>res.</i><span>1987 files were indexed by date, not name.</span></div>
+  </aside>
+  <footer class="spine"><span>sc 1</span><div class="ticks" id="ticks"></div><span>sc 40 · ~110 pp</span></footer>
+</section>
+
+<!-- B -->
+<section class="v" id="B">
+  <header class="top"><b>The Quiet Hour</b><span>lightbox · story instrument · lb–4</span><span>● rec &nbsp; 14:32</span></header>
+  <div class="glass">
+    <div class="gl1"><span><em>sc 14</em> &nbsp; int. archive – night &nbsp;·&nbsp; p. 38</span><span class="big">38<span style="font-size:22px;color:#6b6c69"> / ~110 pp</span></span></div>
+    <svg id="tape" viewBox="0 0 1300 420" preserveAspectRatio="none"></svg>
+    <div class="gl3"><span>time · today</span><span>light · 12:50</span><span>leaf · p. 38</span><span class="s">scene · 14</span></div>
+  </div>
+  <div class="deck">
+    <div class="key on"><i></i>atlas</div><div class="key"><i></i>develop</div><div class="key"><i></i>write</div><div class="key"><i></i>visuals</div><div class="key"><i></i>sequence</div><div class="key"><i></i>break</div>
+    <div></div>
+    <div class="sep"></div>
+    <div class="kn"><i style="--r:120deg"></i>time<b>today</b></div><div class="kn"><i style="--r:-30deg"></i>light<b>12:50</b></div><div class="kn"><i style="--r:60deg"></i>leaf<b>p. 38</b></div><div class="kn s"><i style="--r:20deg"></i>scene<b>14</b></div>
+  </div>
+</section>
+
+<!-- C -->
+<section class="v" id="C">
+  <div class="sheet">
+    <div class="draw"><svg id="elev"></svg></div>
+    <div class="tb">
+      <div><span class="k">project</span><h1>The Quiet Hour</h1></div>
+      <div class="g"><div><span class="k">draft</span><b>Third</b></div><div><span class="k">revision</span><b>Blue</b></div><div><span class="k">scale</span><b>1 pg : 1 min</b></div><div><span class="k">sheet</span><b>02 / 05</b></div></div>
+      <div><span class="k">callouts</span><ol><li><i>A</i><span>inciting: the 1987 folder</span><span>p. 12</span></li><li class="o"><i>B</i><span>you are here, sc. 14</span><span>p. 38</span></li><li><i>C</i><span>midpoint: she files herself</span><span>p. 55</span></li><li><i>D</i><span>low point: Rao's car</span><span>p. 80</span></li></ol></div>
+      <div><span class="k">drawn by</span>the writer · 84 days · 86 h</div>
+      <div class="stamp"><span><span class="k">dated</span>2 jan 2027</span><b>14<span style="font-size:20px">/40</span></b></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const q = new URLSearchParams(location.search); document.body.dataset.v = q.get('v') || 'a';
+const LEN = Array.from({ length: 40 }, (_, i) => 1.4 + ((i * 37) % 17) / 7);
+// A: spine of the whole film, each scene a bar as long as its pages
+document.getElementById('ticks').innerHTML = LEN.map((l, i) => `<i class="${i + 1 === 14 ? 'o' : i + 1 > 14 ? 't' : ''}" style="--w:${l};--h:${i + 1 > 14 ? 30 : 8 + l * 5}px"></i>`).join('');
+// B: the script as tape. Each page a column of text lines; scene heads as ticks; revised pages carry their colour
+{ const s = document.getElementById('tape'); let o = ''; const pages = 38, pw = 1300 / 110;
+  for (let p = 0; p < 110; p++) { const x = p * pw, done = p < pages;
+    if (done) { for (let l = 0; l < 26; l++) { const w = 3 + ((p * 13 + l * 7) % 9) * .7, ind = [0, 0, 2.5, 1.5][(p + l) % 4]; o += `<rect x="${x + 1.5 + ind}" y="${70 + l * 11}" width="${Math.min(pw - 4 - ind, w)}" height="3.2" fill="${p === 37 ? '#F0561F' : '#E9E8E3'}" opacity="${p === 37 ? 1 : .78}"/>`; }
+      const rev = p >= 8 && p < 14 ? '#8fb0d8' : p >= 19 && p < 22 ? '#e2a3b2' : null; if (rev) o += `<rect x="${x + 1}" y="372" width="${pw - 2}" height="5" fill="${rev}"/>`; }
+    else for (let l = 0; l < 26; l += 5) o += `<rect x="${x + 2}" y="${70 + l * 11}" width="${pw - 5}" height="1" fill="#2a2b2d"/>`;
+    if (p % 10 === 0) o += `<text x="${x + 1}" y="402" fill="#6b6c69" font-family="DM Mono" font-size="11">${p + 1}</text>`; }
+  [[0,'I'],[27,'IIa'],[55,'IIb'],[85,'III']].forEach(([p, r]) => { o += `<line x1="${p * pw}" x2="${p * pw}" y1="20" y2="385" stroke="#3a3b3e"/><text x="${p * pw + 6}" y="44" fill="#E9E8E3" font-family="Instrument Serif" font-size="30">${r}</text>`; });
+  o += `<line x1="${38 * pw}" x2="${38 * pw}" y1="20" y2="385" stroke="#F0561F" stroke-width="2"/>`;
+  s.innerHTML = o; }
+// C: the elevation. x = running time, y = tension; each scene a hatched block; characters as level lines; dimensions in pages
+{ const s = document.getElementById('elev'), W = 1060, H = 820; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const X = m => 80 + m / 110 * (W - 140), base = 560; let o = `<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#14171c" stroke-width=".8"/></pattern><pattern id="hs" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#F0561F" stroke-width="1.2"/></pattern></defs>`;
+  o += `<text x="80" y="60" font-family="Instrument Serif" font-size="30" fill="#14171c">Elevation — story, scene by scene</text><text x="80" y="84" font-family="DM Mono" font-size="11" fill="#7a7f87">HEIGHT = TENSION (WRITER'S OWN MARK) · WIDTH = PAGES · SOLID = WRITTEN · OUTLINE = PLANNED</text>`;
+  o += `<line x1="60" x2="${W - 40}" y1="${base}" y2="${base}" stroke="#14171c" stroke-width="1.5"/>`;
+  const K = 110 / LEN.reduce((a, b) => a + b, 0); let m = 0; LEN.forEach((l, i) => { l *= K; const h = 40 + Math.abs(Math.sin(i * .37 + 1) * 160) + (i > 16 && i < 22 ? 80 : 0) + (i > 30 ? 90 : 0), x0 = X(m), x1 = X(m + l * 1.0); const w = i < 14;
+    o += `<rect x="${x0 + .5}" y="${base - h}" width="${x1 - x0 - 1}" height="${h}" fill="${i === 13 ? 'url(#hs)' : w ? 'url(#h)' : 'none'}" stroke="${i === 13 ? '#F0561F' : '#14171c'}" stroke-width="${i === 13 ? 1.6 : .8}" ${w ? '' : 'stroke-dasharray="3 3"'}/>`;
+    if (i % 5 === 0 || i === 13) o += `<text x="${x0 + 2}" y="${base + 16}" font-size="9" font-family="DM Mono" fill="${i === 13 ? '#F0561F' : '#14171c'}">${i + 1}</text>`; m += l * 1.0; });
+  [[0,'I'],[27,'IIa'],[55,'IIb'],[85,'III']].forEach(([p, r], k) => { o += `<line x1="${X(p)}" x2="${X(p)}" y1="120" y2="${base + 40}" stroke="#14171c" stroke-width=".8" stroke-dasharray="14 4 2 4"/><circle cx="${X(p)}" cy="120" r="14" fill="#fff" stroke="#14171c"/><text x="${X(p)}" y="125" text-anchor="middle" font-family="Instrument Serif" font-size="15">${r}</text>`; });
+  // dimension line under act IIa
+  const d0 = X(27), d1 = X(55), dy = base + 60; o += `<line x1="${d0}" x2="${d1}" y1="${dy}" y2="${dy}" stroke="#14171c" stroke-width=".8"/><path d="M${d0} ${dy}l8 -3v6zM${d1} ${dy}l-8 -3v6z" fill="#14171c"/><line x1="${d0}" x2="${d0}" y1="${dy - 10}" y2="${dy + 6}" stroke="#14171c" stroke-width=".8"/><line x1="${d1}" x2="${d1}" y1="${dy - 10}" y2="${dy + 6}" stroke="#14171c" stroke-width=".8"/><rect x="${(d0 + d1) / 2 - 38}" y="${dy - 8}" width="76" height="16" fill="#fff"/><text x="${(d0 + d1) / 2}" y="${dy + 4}" text-anchor="middle" font-size="11" font-family="DM Mono">28 pp</text>`;
+  // character level lines
+  [['MIRA', 0, 110, 640], ['RAO', 4, 92, 668], ['THE VOICE', 30, 110, 696], ['ARCHIVIST', 8, 70, 724]].forEach(([n, a, b, y]) => { o += `<text x="60" y="${y + 4}" font-size="10" font-family="DM Mono" text-anchor="end" fill="#14171c">${n}</text><line x1="${X(a)}" x2="${X(Math.min(b, 38))}" y1="${y}" y2="${y}" stroke="#14171c" stroke-width="1.4"/><line x1="${X(Math.min(b, 38))}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="#14171c" stroke-width=".8" stroke-dasharray="2 4"/>`; });
+  // callouts
+  [['A', 12, 300], ['B', 38, 180], ['C', 55, 230], ['D', 80, 200]].forEach(([c, p, y]) => { const sig = c === 'B'; o += `<line x1="${X(p)}" x2="${X(p)}" y1="${y + 14}" y2="${base}" stroke="${sig ? '#F0561F' : '#14171c'}" stroke-width=".8"/><circle cx="${X(p)}" cy="${y}" r="14" fill="#fff" stroke="${sig ? '#F0561F' : '#14171c'}" stroke-width="${sig ? 1.6 : 1}"/><text x="${X(p)}" y="${y + 4}" text-anchor="middle" font-size="11" font-family="DM Mono" fill="${sig ? '#F0561F' : '#14171c'}">${c}</text>`; });
+  o += `<text x="80" y="${H - 30}" font-size="10" font-family="DM Mono" fill="#7a7f87">0 MIN</text><text x="${W - 60}" y="${H - 30}" font-size="10" font-family="DM Mono" fill="#7a7f87" text-anchor="end">110 MIN</text>`;
+  s.innerHTML = o; }
+</script>
+</body>
+</html>

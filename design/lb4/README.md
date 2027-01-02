@@ -148,3 +148,18 @@ Sine easing is used throughout, so nothing snaps.
 - `/` redirects to LB-4 (`/design/lb4/`) for web visitors. The Android app, which adds `LightboxNativeAndroid` to its user agent and loads `/`, is left on the workspace.
 - The existing workspace, with projects, saving and export, now lives at `/studio`. It is the same `index.html`, served through a rewrite, and its saved projects are on the same origin, so they are all still there.
 - LB-4 links to it from a "workspace ↗" button in the header, and from the phone page.
+
+## Round 8: an opening that takes its time
+- Clicking no longer fast-forwards the opening, and repeat visits no longer play it faster. Only Esc skips it.
+- About 10.8 s from the click, with every movement given time to come to rest:
+  - the dot breathes, swells and falls;
+  - the line runs out and the scene ticks rise;
+  - the caption holds;
+  - the mark rides to your scene;
+  - the line folds into the six machines;
+  - a slow walk up to the first machine.
+- The gate screen:
+  - letters surface one at a time out of blur, then the orange dot glows in, then the hint;
+  - soft vignette and projector-rate film grain;
+  - the wordmark rises and opens its letter spacing as the line appears.
+- The line: bright filament ends while it runs, a light-table glow under it, and the strike rings out across the table as two ellipses.

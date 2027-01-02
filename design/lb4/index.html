@@ -83,7 +83,7 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 </style>
 </head>
 <body>
-<div id="power"><div class="in"><div class="m">lightbox<i>.</i></div><div class="s"><span class="led"></span>press any key to power on</div></div></div>
+<div id="power"><div class="in"><div class="m">lightbox<i>.</i></div><div class="s"><span class="led"></span>click anywhere to power on</div></div></div>
 <div id="app">
 <header>
   <div class="mark">lightbox<i>.</i></div>
@@ -513,7 +513,8 @@ Promise.all(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument S
   const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go);
     SFX.unlock(); setTimeout(() => SFX.boot(), 40); pw.classList.add('off'); setTimeout(() => pw.remove(), 700);
     booting = false; bootT = 0; reveal = 0; revealDur = 1.1; setTimeout(() => document.body.classList.remove('booting'), 250); };
-  addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go); });
+  addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go);
+  setTimeout(go, 6000); });   // never leave it looking stuck: power on by itself (silently, if nobody has clicked yet)
 </script>
 </body>
 </html>

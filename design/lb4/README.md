@@ -14,6 +14,6 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
 ## Sound and motion
 
 - `sound.js`: one sound family. Frequent sounds (knob detents, end stops, taps, string plucks, the flatbed motor) are synthesised live with Web Audio. Rare moments (power on, mode change, engraving, page, tape shuttle) use short foley in `sfx/`, generated with ElevenLabs sound effects, then trimmed and level-matched with ffmpeg. Press `m` or use the header button to mute.
-- Power-on: press any key; the plate's light comes up, the knobs sweep to their values and the stage is drawn in. Add `&power=0` to skip it.
+- Power-on: click anywhere (or press any key; it also starts by itself after 6 s); the plate's light comes up, the knobs sweep to their values and the stage is drawn in. Add `&power=0` to skip it.
 - One scene is shared by every mode. Click the tape, a spoke on the plate, a string column, a frame or a strip to select it; everything eases to the new position.
 - Write mode keys: Enter gives the next screenplay element, Tab/Shift-Tab cycles the element, ⌥1–6 sets it.

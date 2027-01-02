@@ -163,3 +163,7 @@ Sine easing is used throughout, so nothing snaps.
   - soft vignette and projector-rate film grain;
   - the wordmark rises and opens its letter spacing as the line appears.
 - The line: bright filament ends while it runs, a light-table glow under it, and the strike rings out across the table as two ellipses.
+
+## Round 9: the six machines in the header
+- A header bar lists all six machines. Click one to fly to it, or press 1–6. The current machine is underlined in orange, and nothing is underlined while you are in the room.
+- The "n / 6" counter is gone, since the bar shows the same thing. Below 1380 px wide, the draft line shortens to the day.

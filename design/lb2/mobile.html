@@ -10,6 +10,7 @@
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 @font-face{font-family:"DM Mono";src:url(fonts/dm-mono.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Caveat;src:url(fonts/caveat.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Courier Prime";src:url(fonts/courier-prime.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-700.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{--body:#E6E6E3;--hi:#F8F8F6;--lo:#C6C6C2;--rule:#D2D2CE;--key:#F1F1EE;--keyedge:#BDBDB8;--ink:#111214;--ink2:#56575A;--ink3:#7C7C79;--sig:#F0561F;--sigedge:#B83A0E;--screen:#0D0E10;
@@ -31,6 +32,24 @@ h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
 .view{display:none;min-height:0;padding-top:14px}.view.show{display:flex;flex-direction:column}
 /* atlas */
 .obj{position:relative;flex:1;min-height:200px;margin:0 -16px}
+#atlas.reading .nums,#atlas.reading .next,#atlas.reading .hint{display:none}
+.rbar{display:none;align-items:center;gap:10px;padding:6px 0 10px}
+#atlas.reading .rbar{display:flex}
+.rbar .cap{width:46px;height:46px;flex:none;border-radius:8px;background:var(--key);position:relative;box-shadow:0 2px 0 var(--keyedge),inset 0 1px 0 var(--hi)}
+.rbar .cap svg{position:absolute;inset:0;margin:auto;width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.4}
+.rbar .cap:active{transform:translateY(2px);box-shadow:0 0 0 var(--keyedge)}
+.rbar .mid{flex:1;text-align:center}
+.rbar .mid b{display:block;font:400 26px/1 var(--serif)}
+.rbar .mid span{font:400 16px/1.2 Caveat,cursive;color:var(--ink2)}
+.pencil{position:fixed;z-index:20;background:#121314;color:#ECEBE6;border-radius:8px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);width:max-content;max-width:calc(100vw - 24px)}
+.pencil .pq{font:400 11px "DM Mono",monospace;color:#8d8c87;margin:0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pencil .pk{display:flex;gap:6px;flex-wrap:wrap}
+.pencil button{font:400 18px/1 Caveat,cursive;color:#ECEBE6;background:#232427;border-radius:5px;padding:7px 10px 6px;display:flex;gap:7px;align-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.5)}
+.pencil button i{font:400 10px "DM Mono",monospace;font-style:normal;color:#8d8c87}
+.pencil button:hover,.pencil button:focus-visible{background:#34353a;outline:none}
+.pencil button.on{box-shadow:inset 0 0 0 1px #ECEBE6}
+.pencil button.sig{color:#FF7A45}
+.pencil .pn{margin-top:8px;width:100%;font:400 18px Caveat,cursive;background:#232427;color:#fff;border:0;border-radius:5px;padding:7px 10px;outline:none}
 .obj .gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 12px;box-shadow:inset 0 1px 0 var(--rule),inset 0 2px 0 var(--hi)}
 .nums b{display:block;font:400 52px/.95 var(--serif);letter-spacing:-1px}
@@ -76,7 +95,13 @@ h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
 
   <section class="view" id="atlas">
     <div class="obj" id="obj"></div>
-    <p class="sm" style="text-align:center;margin:-6px 0 8px">tap the script to open it where you stopped</p>
+    <p class="sm hint" style="text-align:center;margin:-6px 0 8px">tap the script to read it</p>
+    <div class="rbar" id="rbar">
+      <button class="cap" id="rPrev" aria-label="Previous page"><svg viewBox="0 0 18 18"><path d="M11 4L6 9l5 5"/></svg></button>
+      <div class="mid"><b id="rPg">p. 38</b><span id="rNote">tap a line to pencil it · swipe to turn</span></div>
+      <button class="cap" id="rNext" aria-label="Next page"><svg viewBox="0 0 18 18"><path d="M7 4l5 5-5 5"/></svg></button>
+      <button class="cap" id="rClose" aria-label="Close the script"><svg viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8"/></svg></button>
+    </div>
     <div class="nums">
       <div><b>38</b><span class="sm">pages · ≈ 38 min</span></div>
       <div><b>14<small>/40</small></b><span class="sm">scenes</span></div>
@@ -108,16 +133,37 @@ h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
 
 <script type="module">
 import { createScript } from './script3d.js';
-import { contentFor } from './sample-script.js';
+import { contentFor, sceneAt, sceneName } from './sample-script.js';
+import { attachReadThrough } from './readthrough.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = null;
-try { await document.fonts.load('700 38px "Courier Prime"'); await document.fonts.load('34px "Courier Prime"'); S = createScript(); S.setTitle('The Quiet Hour', ['Third draft, blue revision', '2 January 2027']); S.setContent(contentFor);
+try { await Promise.all(['700 38px "Courier Prime"', '34px "Courier Prime"', '30px Caveat', '500 30px "DM Mono"'].map(f => document.fonts.load(f))); S = createScript(); S.setTitle('The Quiet Hour', ['Third draft, blue revision', '2 January 2027']); S.setContent(contentFor);
   const c = Array(38).fill('white'); for (let p = 8; p < 14; p++) c[p] = 'blue'; for (let p = 19; p < 22; p++) c[p] = 'pink';
   S.setPages(38, c); S.setMarker(38); S.state.mode = 'pocket'; S.state.light = .4; $('#obj').append(S.el);
 } catch (e) { console.warn(e); }
 const fit = () => { if (!S) return; const r = $('#obj').getBoundingClientRect(); if (r.width) S.resize(r.width, r.height); };
 new ResizeObserver(fit).observe($('#obj'));
-$('#obj').addEventListener('click', () => { if (S) { S.openAt(S.isOpen() ? 1 : 38); drawScreen(); } });
+// reading on the phone: tap to open where you stopped, tap a line to pencil it, swipe to turn, double-tap to read closer
+let RT = null, ready = false;
+function refresh() { const open = S && S.isOpen(); $('#atlas').classList.toggle('reading', !!open); if (open) { const pg = S.openPage(), n = RT.notes(), here = n.filter(x => x.page === pg).length; $('#rPg').textContent = 'p. ' + pg + ' · sc ' + sceneAt(pg); $('#rNote').textContent = here ? here + (here > 1 ? ' notes' : ' note') + ' on this page · ' + n.length + ' in all' : n.length + ' notes · tap a line to pencil it'; } setTimeout(fit, 30); drawScreen(); }
+const turn = d => { const p = S.openPage() + d; S.openAt(p < 2 ? 1 : Math.min(38, p)); if (p < 2) S.state.zoom = 0; refresh(); };
+if (S) {
+  RT = attachReadThrough(S, $('#obj'), { contentFor, onChange: () => ready && refresh() });
+  const o = $('#obj'); let t0 = null, lastTap = 0;
+  o.addEventListener('pointerdown', e => { t0 = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  o.addEventListener('pointerup', e => {
+    if (!t0) return; const dx = e.clientX - t0.x, dy = e.clientY - t0.y; t0 = null;
+    if (S.isOpen() && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { turn(dx < 0 ? 1 : -1); return; }
+    if (Math.hypot(dx, dy) > 8) return;
+    const now = performance.now();
+    if (S.isOpen() && now - lastTap < 300) { S.state.zoom = S.state.zoom > .3 ? 0 : .52; const h = S.pick(e.clientX, e.clientY); if (h && h.type === 'page') S.state.readV = h.v; RT.close(); lastTap = 0; return; }
+    lastTap = now;
+    if (!S.isOpen()) { S.openAt(38); refresh(); return; }
+    setTimeout(() => { if (lastTap !== now) return; if (!RT.tap(e.clientX, e.clientY)) { const h = S.pick(e.clientX, e.clientY); if (h && h.type === 'back') turn(-1); } refresh(); }, 300);
+  });
+  $('#rPrev').addEventListener('click', () => turn(-1)); $('#rNext').addEventListener('click', () => turn(1));
+  $('#rClose').addEventListener('click', () => { S.state.zoom = 0; S.openAt(1); refresh(); });
+}
 
 const MODES = [['atlas', 'M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z'], ['develop', 'M9 2v14M2 9h14M4.5 4.5l9 9M13.5 4.5l-9 9'], ['write', 'M3 15l1-4 8-8 3 3-8 8zM11 4l3 3'], ['visuals', 'M2 4h14v10H2zM2 11l4-3 4 3 3-2 3 2'], ['kit', 'M3 6h12v9H3zM6 6V3h6v3']];
 $('#modes').innerHTML = MODES.map(([m, d]) => `<div class="mk" data-m="${m}"><button class="cap" aria-label="${m}"><i class="led"></i><svg viewBox="0 0 18 18"><path d="${d}"/></svg></button>${m}</div>`).join('');
@@ -147,13 +193,15 @@ function drawScreen() { const r = scr.getBoundingClientRect(), dpr = Math.min(de
   const W = r.width, H = r.height, si = '#ECEBE6', sd = '#5B5A56', sig = '#F0561F', dim = 'rgba(255,255,255,.08)';
   sx.clearRect(0, 0, W, H); sx.font = '400 12px "DM Mono"';
   const el = cur ? (EL.find(e => cur.classList.contains(e[0])) || [''])[0] : '';
-  sx.fillStyle = sig; sx.fillText('sc 14', 14, 22); sx.fillStyle = si; sx.fillText('archive – night', 58, 22);
+  if (S && S.isOpen() && mode === 'atlas') { const pg = S.openPage(); sx.fillStyle = sig; sx.fillText('p. ' + pg, 14, 22); sx.fillStyle = si; sx.fillText(sceneName(pg).toLowerCase().replace('int. ', '').replace('ext. ', ''), 58, 22); }
+  else { sx.fillStyle = sig; sx.fillText('sc 14', 14, 22); sx.fillStyle = si; sx.fillText('archive – night', 58, 22); }
   sx.textAlign = 'right'; sx.font = '400 20px "DM Mono"'; sx.fillText(mode === 'write' ? '38.' : '86:20', W - 14, 27);
   sx.font = '400 10px "DM Mono"'; sx.fillStyle = sd; sx.fillText(mode === 'write' ? (el || 'page') : 'hours', W - 14, 41); sx.textAlign = 'left';
   const cw = (W - 120) / 40;
   ALL.forEach((len, i) => { const n = Math.round(len * 2.4); for (let k = 0; k < 6; k++) { sx.fillStyle = k < n ? (i === 13 ? sig : i < 13 ? si : sd) : dim; sx.fillRect(14 + i * cw, H - 14 - k * 4 - 3, 2.6, 2.6); } });
 }
 await Promise.all(['400 12px "DM Mono"', '40px "Instrument Serif"'].map(f => document.fonts.load(f)));
+ready = true;
 setMode(location.hash === '#write' ? 'write' : 'atlas');
 new ResizeObserver(drawScreen).observe(scr);
 </script>

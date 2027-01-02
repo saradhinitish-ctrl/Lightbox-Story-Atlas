@@ -24,6 +24,11 @@ const LINES = [
   ['MIRA', 'Then where is mine?'],
   ['RAO', 'Go home, Mira.'],
   ['THE VOICE', 'You wrote this before you were born.'],
+  ['ARCHIVIST', 'Nobody comes down here after six.'],
+  ['MIRA', 'I lost track of the time.'],
+  ['RAO', 'The river keeps what it takes. So does this place.'],
+  ['MIRA', 'You knew. You always knew.'],
+  ['ARCHIVIST', 'Sign here. And here. Date it yesterday.'],
 ];
 const P14 = [
   ['action', 'Rows of grey boxes run further than the building should allow. One lamp. MIRA (30s) pulls a folder marked 1987 and freezes.'],
@@ -44,10 +49,10 @@ export function contentFor(p) {
   if (p >= 38) { out.push(['scene', SCENES[13][0], '14']); P14.forEach(l => out.push(l)); return out; }
   const startsScene = (p * 7) % 3 === 0;
   if (startsScene) out.push(['scene', SCENES[s - 1][0], String(s)]);
-  for (let i = 0; i < 14; i++) {
-    const k = (p * 5 + i * 3) % 10;
+  for (let i = 0; i < 12; i++) {
+    const k = (p * 3 + (i >> 1)) % 10;
     if (i % 2 === 0) out.push(['action', ACTION[k]]);
-    else { const L = LINES[(p + i) % LINES.length]; out.push(['char', L[0]]); if ((p + i) % 4 === 0) out.push(['paren', '(quietly)']); out.push(['dial', L[1]]); }
+    else { const L = LINES[(p * 2 + (i >> 1)) % LINES.length]; out.push(['char', L[0]]); if ((p + i) % 4 === 0) out.push(['paren', '(quietly)']); out.push(['dial', L[1]]); }
   }
   return out;
 }

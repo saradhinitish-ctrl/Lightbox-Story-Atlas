@@ -138,3 +138,8 @@ Sine easing is used throughout, so nothing snaps.
 - Camera walks: 1.6 s between machines, 1.15 s from the room, 1.05 s into the room. The easing is mostly sine, which halves the peak speed, so a walk never lunges.
 - Machine start-up: 1.4 s.
 - Slower glides for the scene head, marks, day and cast, hover and the tag, the lesson card, and the desk opening.
+
+## Going live
+- The page is served from this repository's Vercel project at `/design/lb4/`. `/lb4` and `/machines` redirect to it (see `vercel.json`).
+- Added a description, `og:image` (`og.png`, a real capture of the atlas) and Twitter card metadata, the site favicon, and font preloads.
+- Phones and small windows (under 860 px wide or 520 px tall) get a plain page: the wordmark, one sentence, "open on a laptop", and the picture. The instrument needs a real screen.

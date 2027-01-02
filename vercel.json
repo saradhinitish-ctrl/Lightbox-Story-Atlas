@@ -152,6 +152,16 @@
   ],
   "redirects": [
     {
+      "source": "/lb4",
+      "destination": "/design/lb4/",
+      "permanent": false
+    },
+    {
+      "source": "/machines",
+      "destination": "/design/lb4/",
+      "permanent": false
+    },
+    {
       "source": "/android-downloads/lightbox-studio.apk",
       "destination": "/android-downloads/lightbox-studio-1.0.7.apk",
       "permanent": false

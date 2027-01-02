@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lightbox · lb-4 · drawn machines</title>
+<meta name="description" content="Lightbox: a screenwriting instrument. Your whole script, drawn in light, across six filmmaking machines: atlas, develop, write, visuals, sequence, breakdown.">
+<meta name="theme-color" content="#0A0A0B">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lightbox · drawn machines">
+<meta property="og:description" content="Your whole script, drawn in light. Six filmmaking machines, one script.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="claude:search" content="A dark screenwriting instrument mockup: each mode is a filmmaking machine drawn in fine light on a black display, with a tape deck and an engraved steel story print, character strings, a screenplay page, a colour script, a flatbed editor and a stripboard. Writers switch modes, turn four knobs and click scenes on the drawings.">
 <style>
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif.woff2) format("woff2")}
@@ -22,6 +32,11 @@ header{display:flex;align-items:center;gap:28px;padding:0 26px;border-bottom:1px
 #snd{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px;padding:6px 8px;margin-left:10px}
 #snd:hover{color:var(--line)}
 #snd svg{width:16px;height:12px}
+#small{display:none;position:fixed;inset:0;z-index:20;background:var(--bg);padding:48px 28px;overflow:auto}
+#small .m{font:400 52px/1 "Instrument Serif"}#small .dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--sig);margin-left:.05em}
+#small p{margin-top:22px;font-size:15px;line-height:1.6;color:#b9b9b5;max-width:34ch}#small p.d{margin-top:10px;color:var(--sig);font-size:13px}
+#small img{display:block;width:100%;margin-top:34px;border-radius:10px;border:1px solid #1e1e21}
+@media (max-width:860px),(max-height:520px){#small{display:block}}
 #power{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;cursor:pointer;transition:opacity .6s}
 #power.off{opacity:0;pointer-events:none}
 #power .in{text-align:center}
@@ -207,6 +222,7 @@ footer .knob{transition:opacity .4s,background .25s}
 </style>
 </head>
 <body>
+<div id="small"><div><div class="m">lightbox<span class="dot"></span></div><p>Lightbox is an instrument for a real screen: six machines, four dials, one script.</p><p class="d">Open this page on a laptop or desktop.</p><img src="og.png" alt="The atlas machine: a tape deck of the script and an engraved steel story print"></div></div>
 <div id="power"><div class="in"><div class="m">lightbox<span class="dot"></span></div><div class="s"><span class="led"></span>click anywhere to power on</div></div></div>
 <div id="app">
 <header>

@@ -39,8 +39,11 @@ export function createPrint(host) {
   const over = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: ovt, transparent: true, depthWrite: false, toneMapped: false }));
   over.rotation.x = -Math.PI / 2; over.position.y = T + .25 + .004; scene.add(over);
   let geo = null;                                                     // layout of the last engraving, for picking and the overlay
-  function select(f) {                                                // f: fractional scene index, eased by the caller
+  function select(f, marks = []) {                                    // f: fractional scene index, eased by the caller; marks: scenes to stand out
     const o = ov.getContext('2d'); o.clearRect(0, 0, 1024, 1320); if (!geo || f == null) { ovt.needsUpdate = true; return; }
+    marks.forEach(i => { const b0 = geo.A0 + geo.cum[i] / geo.tot * geo.SPAN, b1 = geo.A0 + geo.cum[i + 1] / geo.tot * geo.SPAN;
+      o.fillStyle = 'rgba(255,255,255,.13)'; o.beginPath(); o.arc(512, 560, 430, b0, b1); o.arc(512, 560, 66, b1, b0, true); o.closePath(); o.fill();
+      o.strokeStyle = 'rgba(255,255,255,.85)'; o.lineWidth = 4; o.beginPath(); o.arc(512, 560, 470, b0 + .003, b1 - .003); o.stroke(); });
     const i = Math.max(0, Math.min(geo.n - 1, Math.floor(f))), fr = f - i, st = k => geo.A0 + geo.cum[Math.min(geo.n, k)] / geo.tot * geo.SPAN;
     const a0 = st(i) + (st(i + 1) - st(i)) * fr, a1 = st(i + 1) + (st(i + 2) - st(i + 1)) * fr;
     o.fillStyle = 'rgba(255,255,255,.07)'; o.beginPath(); o.arc(512, 560, 488, a0, a1); o.arc(512, 560, 66, a1, a0, true); o.closePath(); o.fill();

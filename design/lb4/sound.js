@@ -56,6 +56,11 @@ export function tap(hi = 0) {
   if (!ok() || !gate('tap', 40)) return; const t0 = ctx.currentTime;
   click(t0, jit(1500 + hi * 350), 1.4, .07, .018); click(t0 + .012, jit(3400), 4, .02, .006); body(t0, jit(160 + hi * 25, .05), .05, .04, .8);
 }
+// the film strip stepping through the gate: a claw catching a sprocket hole, a little lighter for each frame still to go
+export function sprocket(left = 0) {
+  if (!ok()) return; const t0 = ctx.currentTime, f = jit(3000 - left * 120, .06);
+  click(t0, f, 4, jit(.07, .2), .006); click(t0 + .011, jit(f * .6, .08), 2, .03, .012); body(t0, jit(300, .08), .02, .015);
+}
 // typing on the page: the faintest key, different each time; space is broader, return is the carriage settling
 export function key(kind = 0) {
   if (!ok() || !gate('key', 28)) return; const t0 = ctx.currentTime;
@@ -123,4 +128,20 @@ export function motorRun(fps) {
     g.gain.setTargetAtTime(.05, ctx.currentTime, .15);
   }
   motor.o.frequency.setTargetAtTime(30 + fps * 1.6, ctx.currentTime, .2); motor.lfo.frequency.setTargetAtTime(fps, ctx.currentTime, .2);
+}
+
+// the room: a constant bed under everything, a high-floor edit room in New York at night (recorded, 20 s, crossfaded into a seamless loop),
+// with the building's 60 Hz mains hum under it. It leans with the machine you are at, and drops back while you write.
+const ROOM = { atlas: [4200, 1], develop: [3000, .9], write: [1700, .62], visuals: [3200, .9], sequence: [5200, 1.05], breakdown: [3600, .9] };
+let room = null;
+export function ambience(m = 'atlas') {
+  if (!ctx) return; const [cut, lvl] = ROOM[m] || ROOM.atlas, t0 = ctx.currentTime;
+  if (!room) {
+    const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = .4; g.gain.value = 0; lp.connect(g); g.connect(master);
+    const mains = ctx.createOscillator(), m2 = ctx.createOscillator(), mg = ctx.createGain(); mains.frequency.value = 60; m2.frequency.value = 120; mg.gain.value = .006; mains.connect(mg); m2.connect(mg); mg.connect(lp); mains.start(); m2.start();
+    room = { lp, g, src: null };
+    fetch('sfx/ambience.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .06; s.loopEnd = b.duration - .06; s.connect(lp); s.start(0, .06); room.src = s; }).catch(() => {});
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.55 * lvl, t0 + 4);                      // comes up slowly after power-on
+  } else { room.g.gain.setTargetAtTime(.55 * lvl, t0, .6); }
+  room.lp.frequency.setTargetAtTime(cut, t0, .5);
 }

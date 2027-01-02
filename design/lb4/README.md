@@ -36,3 +36,17 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
 - **Each mode enters as its machine starts:** Atlas opens out from the tape head while the reels spin up and the plate's light comes up; Develop's strings run in from the pegs and are struck; Write's page feeds up like paper into a platen; Visuals' frames come up like prints in the tray, in a wave; Sequence's platters spin up, the viewer lamp strikes with a flicker and the timecode rolls up; Breakdown's strips slide into the board one by one.
 - **Dials:** one dial is always selected (orange). Click it or press Q W E R, then turn it with the arrow keys; Shift turns it in bigger steps. Dragging and scrolling still work.
 - **Sound that doesn't repeat:** every mode has its own recorded machine sound (`sfx/modes/`, made with ElevenLabs, trimmed and levelled with ffmpeg), three takes each, plus three takes of the selector click. A take never plays twice running; pitch, level and start point shift slightly on every play, and the pitch leans a little higher going forward and lower going back. Switching fast cuts the last sound short and plays a lighter, shorter one, so a burst of switches never stacks into the same pattern. The Develop takes were checked to carry no musical note.
+
+## Round 3: the room, the film-strip switch, no dial without a question
+
+- **Room tone.** `sfx/ambience.mp3` is 20 s of a high-floor New York edit room at night: traffic through glass, machine hum, air handling. It is crossfaded into a seamless loop with the building's 60 Hz mains under it. It comes up over 4 s after power-on, is a little darker and quieter in Write, is brightest at the flatbed, and follows mute.
+- **The switch is a strip of film.** Six live miniatures of the machines are drawn by the same code as the stage. The one in the orange gate is where you are. Click a frame, or press 1–6, and the strip advances through the gate one frame at a time, with a claw-and-sprocket click per frame.
+- **Plot-hole audit: 8 of 24 dials had no writer question.** Each was replaced:
+  - Atlas ② light → **mark**: revised, alone (one character) or over 2 pp, lit on the reel, the tape and the plate.
+  - Develop ③ tension → **with**: a second character, with a bridge in every scene the two share and a count.
+  - Visuals ② exposure → **time**: day, night or dawn/dusk only, with a count.
+  - Visuals ③ contrast → **cast**: only the scenes a character is in.
+  - Sequence ② sync → **play**: a scene-by-scene read-through.
+  - Sequence ③ fps → **pace**: read-through speed, 1–60×.
+  - Sequence ④ trim → **length**: estimated running time against a 90–120 min target.
+  - The ninth, Develop ① "pluck", was renamed **character**; it always chose whose string is lit.

@@ -14,15 +14,30 @@
 :root{--bg:#0A0A0B;--line:#E8E8E4;--dim:#77777A;--faint:#2A2A2D;--sig:#F0561F}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--line);font:400 12px/1.35 "DM Sans",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
-#app{display:grid;grid-template-rows:46px 1fr 118px;height:100%}
+#app{display:grid;grid-template-rows:70px 1fr 118px;height:100%}
 header{display:flex;align-items:center;gap:28px;padding:0 26px;border-bottom:1px solid var(--faint)}
 .mark{font:400 22px/1 "Instrument Serif";letter-spacing:-.01em}
 .mark i{font-style:normal;color:var(--sig)}
 nav{display:flex;gap:2px}
-nav button{all:unset;cursor:pointer;padding:6px 11px;color:var(--dim);font-size:12.5px;border-radius:2px}
-nav button:hover{color:var(--line)}
-nav button.on{color:var(--bg);background:var(--line)}
-nav button b{font:400 10px "DM Mono";opacity:.55;margin-right:6px}
+/* the mode switch: six frames on a strip of film, live miniatures of each machine; the one in the gate is the one you are at */
+#gate{position:relative;flex:0 0 auto;width:min(620px,46vw);height:62px;margin-left:10px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}
+#nav{position:absolute;top:3px;left:0;height:56px;display:flex;background:#0c0c0e;border-top:1px solid #1d1d20;border-bottom:1px solid #1d1d20;will-change:transform;transition:transform .08s cubic-bezier(.55,0,.25,1)}
+#nav::before,#nav::after{content:"";position:absolute;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#26262a 0 6px,transparent 6px 13px);background-position:3px 0;border-radius:1px}
+#nav::before{top:3px}#nav::after{bottom:3px}
+.fr{all:unset;cursor:pointer;position:relative;width:96px;height:36px;margin:10px 4px;transition:opacity .35s,filter .35s;opacity:.55;filter:grayscale(1)}
+.fr canvas{display:block;width:96px;height:36px;background:#070708;box-shadow:0 0 0 1px #232326}
+.fr span{position:absolute;left:5px;bottom:3px;font:400 8.5px "DM Mono";color:#9a9a9e;letter-spacing:.02em;text-shadow:0 0 4px #000,0 0 2px #000}
+.fr span b{font-weight:400;color:#F0561F;margin-right:5px}
+.fr:hover{opacity:.9;filter:none}
+.fr.on{opacity:1;filter:none}
+.fr.lead{pointer-events:none;opacity:.5}
+.fr.lead canvas{background:repeating-linear-gradient(135deg,#0f0f11 0 5px,#0b0b0d 5px 10px)}
+#gate::after{content:"";position:absolute;top:6px;bottom:6px;left:50%;width:108px;margin-left:-54px;pointer-events:none;
+  background:linear-gradient(#F0561F,#F0561F) 0 0/12px 1.5px,linear-gradient(#F0561F,#F0561F) 0 0/1.5px 12px,linear-gradient(#F0561F,#F0561F) 100% 0/12px 1.5px,linear-gradient(#F0561F,#F0561F) 100% 0/1.5px 12px,
+    linear-gradient(#F0561F,#F0561F) 0 100%/12px 1.5px,linear-gradient(#F0561F,#F0561F) 0 100%/1.5px 12px,linear-gradient(#F0561F,#F0561F) 100% 100%/12px 1.5px,linear-gradient(#F0561F,#F0561F) 100% 100%/1.5px 12px;
+  background-repeat:no-repeat;box-shadow:0 0 30px -10px #F0561F66}
+#gate::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:108px;margin-left:-54px;pointer-events:none;z-index:1;background:radial-gradient(60% 70% at 50% 50%,#ffffff0d,transparent 70%)}
 .work{margin-left:auto;color:var(--dim);font-size:12px}
 #snd{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px;padding:6px 8px;margin-left:10px}
 #snd:hover{color:var(--line)}
@@ -106,7 +121,7 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 <div id="app">
 <header>
   <div class="mark">lightbox<i>.</i></div>
-  <nav id="nav"></nav>
+  <div id="gate"><div id="nav"></div></div>
   <div class="work"><em>The Archive</em>draft 3 · blue pages · <span id="dayl"></span></div>
   <button id="snd" title="sound (m)"><svg viewBox="0 0 16 12"><path d="M1 4h3l4-3v10L4 8H1z" fill="none" stroke="currentColor"/><path id="sndw" d="M11 3.5q2 2.5 0 5M13 1.5q3.5 4.5 0 9" fill="none" stroke="currentColor"/></svg><span>sound</span></button>
 </header>
@@ -150,38 +165,52 @@ document.getElementById('dayl').textContent = `day ${DAY}`;
 
 /* ---------- controls: four encoders, always the same place ---------- */
 const MODES = [
-  { id: 'atlas', name: 'atlas', knobs: [['scene', 'tape at the head'], ['light', 'on the plate'], ['day', 'print as it stood'], ['cast', 'track on the rim']] },
-  { id: 'develop', name: 'develop', knobs: [['pluck', 'a character'], ['scene', 'fret'], ['tension', 'how hard they pull'], ['act', 'span']] },
-  { id: 'write', name: 'write', knobs: [['element', 'this line'], ['zoom', 'the page'], ['focus', 'dim the rest'], ['revision', 'page colour']] },
-  { id: 'visuals', name: 'visuals', knobs: [['scene', 'frame'], ['exposure', 'whole script'], ['contrast', 'light vs dark'], ['act', 'row']] },
-  { id: 'sequence', name: 'sequence', knobs: [['shuttle', 'picture + sound'], ['sync', 'sound offset'], ['speed', 'fps'], ['trim', 'head / tail']] },
+  { id: 'atlas', name: 'atlas', knobs: [['scene', 'tape at the head'], ['mark', 'which scenes stand out'], ['day', 'print as it stood'], ['cast', 'track on the rim']] },
+  { id: 'develop', name: 'develop', knobs: [['character', 'whose string'], ['scene', 'fret'], ['with', 'scenes they share'], ['act', 'span']] },
+  { id: 'write', name: 'write', knobs: [['element', 'this line'], ['zoom', 'the page'], ['focus', 'dim the rest'], ['revision', 'new pages']] },
+  { id: 'visuals', name: 'visuals', knobs: [['scene', 'frame'], ['time', 'which light'], ['cast', 'who is in frame'], ['act', 'row']] },
+  { id: 'sequence', name: 'sequence', knobs: [['shuttle', 'picture + sound'], ['play', 'read-through'], ['pace', 'read-through speed'], ['length', 'against target']] },
   { id: 'breakdown', name: 'breakdown', knobs: [['strip', 'select'], ['order', 'script / location'], ['days', 'shoot days'], ['cast', 'filter']] },
 ];
-const K = { atlas: [WRITTEN - 1, .35, DAY, 0], develop: [0, WRITTEN - 1, .55, 0], write: [2, .5, 0, 1], visuals: [WRITTEN - 1, .5, .5, 0], sequence: [WRITTEN - 1, 0, 24, 0], breakdown: [WRITTEN - 1, 0, 1, 0] };
+const K = { atlas: [WRITTEN - 1, 0, DAY, 0], develop: [0, WRITTEN - 1, 1, 0], write: [2, .5, 0, 1], visuals: [WRITTEN - 1, 0, 0, 0], sequence: [WRITTEN - 1, 0, 2, 1], breakdown: [WRITTEN - 1, 0, 1, 0] };
 const RANGE = {
-  atlas: [[0, N - 1, 1], [0, 1, .02], [1, 117, 1], [0, CAST.length, 1]],
-  develop: [[0, CAST.length - 1, 1], [0, N - 1, 1], [0, 1, .03], [0, 4, 1]],
+  atlas: [[0, N - 1, 1], [0, 3, 1], [1, 117, 1], [0, CAST.length, 1]],
+  develop: [[0, CAST.length - 1, 1], [0, N - 1, 1], [0, CAST.length, 1], [0, 4, 1]],
   write: [[0, 5, 1], [.3, .8, .02], [0, 1, 1], [0, 4, 1]],
-  visuals: [[0, N - 1, 1], [0, 1, .03], [0, 1, .03], [0, 4, 1]],
-  sequence: [[0, N - 1, 1], [-12, 12, 1], [0, 48, 6], [0, 1, 1]],
+  visuals: [[0, N - 1, 1], [0, 3, 1], [0, CAST.length, 1], [0, 4, 1]],
+  sequence: [[0, N - 1, 1], [0, 1, 1], [0, 3, 1], [0, 3, 1]],
   breakdown: [[0, N - 1, 1], [0, 1, 1], [0, 1, 1], [0, CAST.length, 1]],
 };
+// the questions the new controls answer
+const MARKS = ['none', 'revised', 'alone', 'over 2 pp'], markOf = (i, m) => m === 1 ? S[i].rev : m === 2 ? S[i].cast.filter(Boolean).length === 1 : m === 3 ? S[i].len > 16 : false;
+const TIMES = ['all', 'day', 'night', 'dawn / dusk'], timeOf = (s, m) => !m || (m === 1 ? s.tod === 'DAY' : m === 2 ? s.tod === 'NIGHT' : /DAWN|DUSK/.test(s.tod));
+const PACE = [1, 10, 30, 60], TARGET = [90, 100, 110, 120];
+const shared = (a, b) => S.slice(0, WRITTEN).filter(s => s.cast[a] && s.cast[b]).length;
 const ELEM = ['scene heading', 'action', 'character', 'parenthetical', 'dialogue', 'transition'];
 const REVC = ['white', 'blue', 'pink', 'yellow', 'green'];
 function fmt(m, k, v) {
   const F = {
-    atlas: [() => `${v + 1}<small>${S[v].head.split(' – ')[0].toLowerCase()}</small>`, () => `${Math.round(v * 100)}<small>°</small>`, () => `${v}<small>${v >= DAY ? 'today' : 'days in'}</small>`, () => v ? CAST[v - 1].toLowerCase() : 'all'],
-    develop: [() => CAST[v].toLowerCase(), () => `${v + 1}<small>of ${N}</small>`, () => `${Math.round(v * 100)}`, () => ['whole', 'act I', 'act IIa', 'act IIb', 'act III'][v]],
+    atlas: [() => `${v + 1}<small>${S[v].head.split(' – ')[0].toLowerCase()}</small>`, () => v ? `${MARKS[v]}<small>${S.slice(0, WRITTEN).filter((_, i) => markOf(i, v)).length} sc</small>` : 'none', () => `${v}<small>${v >= DAY ? 'today' : 'days in'}</small>`, () => v ? CAST[v - 1].toLowerCase() : 'all'],
+    develop: [() => CAST[v].toLowerCase(), () => `${v + 1}<small>of ${N}</small>`, () => !v || v - 1 === K.develop[0] ? 'nobody' : `${CAST[v - 1].toLowerCase()}<small>${shared(K.develop[0], v - 1)} together</small>`, () => ['whole', 'act I', 'act IIa', 'act IIb', 'act III'][v]],
     write: [() => ELEM[v], () => `${Math.round((.7 + v * .6) * 100)}<small>%</small>`, () => v ? 'on' : 'off', () => REVC[v]],
-    visuals: [() => `${v + 1}<small>of ${N}</small>`, () => `${((v - .5) * 4).toFixed(1)}<small>ev</small>`, () => `${Math.round(v * 100)}`, () => ['all', 'act I', 'act IIa', 'act IIb', 'act III'][v]],
-    sequence: [() => `${v + 1}<small>${pages(v).toFixed(1)} min</small>`, () => `${v > 0 ? '+' : ''}${v}<small>frames</small>`, () => `${v}<small>fps</small>`, () => v ? 'tail' : 'head'],
+    visuals: [() => `${v + 1}<small>of ${N}</small>`, () => TIMES[v], () => v ? CAST[v - 1].toLowerCase() : 'all', () => ['all', 'act I', 'act IIa', 'act IIb', 'act III'][v]],
+    sequence: [() => `${v + 1}<small>${pages(v).toFixed(1)} min</small>`, () => v ? 'playing' : 'stopped', () => `${PACE[v]}×<small>${PACE[v] === 1 ? 'real time' : 'faster'}</small>`, () => `${TARGET[v]}<small>min · ${Math.round(pages(N) - TARGET[v]) > 0 ? '+' : ''}${Math.round(pages(N) - TARGET[v])}</small>`],
     breakdown: [() => `${v + 1}`, () => v ? 'location' : 'script', () => v ? 'on' : 'off', () => v ? CAST[v - 1].toLowerCase() : 'all'],
   };
   return F[m][k]();
 }
 let mode = Q.get('m') || 'atlas';
 const nav = document.getElementById('nav'), rail = document.getElementById('rail');
-MODES.forEach((m, i) => { const b = document.createElement('button'); b.innerHTML = `<b>${i + 1}</b>${m.name}`; b.onclick = () => setMode(m.id); b.dataset.m = m.id; nav.append(b); });
+const LEAD = 3, PITCH = 104, thumbs = [];
+const frame = (cls, html) => { const b = document.createElement(cls === 'lead' ? 'div' : 'button'); b.className = 'fr ' + cls; b.innerHTML = `<canvas width="192" height="72"></canvas>${html}`; nav.append(b); return b; };
+for (let i = 0; i < LEAD; i++) frame('lead', '');
+MODES.forEach((m, i) => { const b = frame('', `<span><b>${i + 1}</b>${m.name}</span>`); b.onclick = () => setMode(m.id); b.dataset.m = m.id; b.title = `${m.name} (${i + 1})`; thumbs.push(b.querySelector('canvas')); });
+for (let i = 0; i < LEAD; i++) frame('lead', '');
+// the film advances through the gate one frame at a time, a sprocket click per frame, the way a claw pulls film down
+let gateAt = MODES.findIndex(x => x.id === (Q.get('m') || 'atlas')), gateTo = gateAt, gateT = 0;
+const gatePos = i => nav.style.transform = `translateX(${document.getElementById('gate').clientWidth / 2 - (LEAD + i) * PITCH - PITCH / 2}px)`;
+function advance(to) { gateTo = to; clearTimeout(gateT); const step = () => { if (gateAt === gateTo) return; gateAt += Math.sign(gateTo - gateAt); gatePos(gateAt); SFX.sprocket(Math.abs(gateTo - gateAt)); if (gateAt !== gateTo) gateT = setTimeout(step, 92); }; step(); }
+addEventListener('resize', () => gatePos(gateAt));
 const knobEls = [0, 1, 2, 3].map(k => {
   const d = document.createElement('div'); d.className = 'knob'; d.tabIndex = 0;
   const ticks = Array.from({ length: 25 }, (_, j) => { const a = (-135 + j * 11.25 - 90) * Math.PI / 180, r0 = j % 6 === 0 ? 31.5 : 33, r1 = 36.5;
@@ -200,18 +229,18 @@ let hoverK = -1, armK = 0, armT = -9;
 function arm(k, quiet) { if (armK !== k && !quiet) SFX.tap(.5); armK = k; armT = t; knobEls.forEach((d, j) => d.classList.toggle('arm', j === k)); }
 const hint = document.createElement('div'); hint.className = 'hint'; rail.append(hint);
 const HINTS = {
-  atlas: '<b>The tape is the script.</b> Each wrap on the left reel is one written scene, thick as its pages. The plate is engraved from the same scenes: one spoke each, one cut per line, a dot where someone speaks.',
-  develop: '<b>One string per character,</b> from page 1 to the end. Wound where they are on screen; pulled together where they clash. Pluck to hear who carries the story.',
+  atlas: '<b>The tape is the script.</b> Each wrap on the left reel is one written scene, thick as its pages. The plate is engraved from the same scenes. ② marks the scenes you need to find: revised, someone alone, or long.',
+  develop: '<b>One string per character,</b> from page 1 to the end. Thick where they are on screen; pulled together where they clash. ③ picks a second character and lights every scene the two share.',
   write: '<b>The page is the instrument here.</b> Exact screenplay indents, Courier 12. The carriage line below is the only machine: where you are in the scene and the script.',
-  visuals: '<b>Colour script, in light only.</b> One frame per scene, lit by its time of day and heat. Unwritten scenes are blank frames waiting.',
-  sequence: '<b>Flatbed.</b> Picture on the upper plates, sound below, one prism. Shuttle moves both; sync slips the sound against the picture.',
+  visuals: '<b>Colour script, in light only.</b> One frame per scene, lit by its time of day. ② keeps one kind of light lit, ③ one character: see at a glance how much of the film is night, or where someone vanishes.',
+  sequence: '<b>Flatbed.</b> A page is a minute. ② runs a read-through scene by scene, ③ sets its speed, ④ holds the running time against the length you are aiming for.',
   breakdown: '<b>Stripboard.</b> One strip per scene: white day interior, grey night, black day breaks. No colours needed to read it.',
 };
 const SK = { atlas: 0, develop: 1, visuals: 0, sequence: 0, breakdown: 0 };
 let CUR = WRITTEN - 1, curF = CUR;
 function set(k, v) { const [a, b] = RANGE[mode][k], raw = +v; v = Math.max(a, Math.min(b, +raw.toFixed(3)));
   if (v === K[mode][k]) { if (raw !== v) SFX.stop(); return; }
-  const old = K[mode][k]; K[mode][k] = v; if (k === SK[mode]) CUR = v;
+  const old = K[mode][k]; K[mode][k] = v; if (k === SK[mode]) { CUR = v; readT = 0; }
   if (k === SK[mode] && (mode === 'atlas' || mode === 'sequence')) { SFX.scrub(Math.abs(v - old)); SFX.tick((v - a) / (b - a)); } else SFX.tick((v - a) / (b - a));
   onKnob(k, old); paintKnobs(); }
 let sweep = 1;
@@ -224,7 +253,7 @@ function paintKnobs() {
 }
 
 /* ---------- drawing ---------- */
-const cv = document.getElementById('cv'), g = cv.getContext('2d'), stage = document.getElementById('stage');
+const cv = document.getElementById('cv'), stage = document.getElementById('stage'); let g = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const GL = document.createElement('canvas'), gg = GL.getContext('2d');
 function fit() { const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); GL.width = Math.ceil(W / 4); GL.height = Math.ceil(H / 4); }
@@ -239,7 +268,7 @@ const txt = (s, x, y, { f = '400 11px "DM Sans"', c = C.dim, a = 'left', b = 'al
 const numl = (n, label, x, y) => { num(n, x, y); txt(label, x + 14, y + 4, { c: C.dim }); };
 const num = (n, x, y) => { if (n === hoverK || (hoverK < 0 && n === armK && t - armT < 1.6)) { const ph = (t * 1.4) % 1; circ(x, y, 8 + ph * 14, `rgba(240,86,31,${(1 - ph) * .8})`, 1); } circ(x, y, 8, C.sig, 1, C.bg); txt('①②③④'[n], x, y + .5, { f: '400 12px "DM Sans"', c: C.sig, a: 'center', b: 'middle' }); };
 
-let anchor = null, fromA = null;   // the current scene's place on screen, and where it was in the last machine
+let anchor = null, fromA = null, readT = 0;   // readT: seconds into the current scene during a read-through   // the current scene's place on screen, and where it was in the last machine
 let t = 0, spin = 0, pluck = 0, HITS = [], ip = 1; arm(0, true);   // ip: how far the current mode's entrance has run, 0 → 1
 const eo = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), ipAt = (a, b) => eo((ip - a) / (b - a));
 const hit = (x, y, w, h, fn) => HITS.push({ x, y, w, h, fn });
@@ -258,7 +287,7 @@ function atlasDraw() {
   const pack = (p, r) => { const gr = g.createRadialGradient(p.x, p.y, hub, p.x, p.y, r); gr.addColorStop(0, '#0d0d0f'); gr.addColorStop(1, '#19191c'); circ(p.x, p.y, r, null, 0, gr); };
   pack(L, rad(wr / tot)); pack(Rr, rad(Math.max(.02, (tot - wr) / tot)));
   let acc = 0;
-  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot); circ(L.x, L.y, r, i === cur ? C.sig : (S[i].rev ? '#d9d9d5' : '#7d7d80'), i === cur ? 1.8 : .6); }
+  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot); const mk = K.atlas[1], hi = mk && markOf(i, mk); circ(L.x, L.y, r, i === cur ? C.sig : hi ? '#F2F2EE' : mk ? '#3e3e42' : '#7d7d80', i === cur ? 1.8 : hi ? 1.3 : .6); }
   for (let i = N - 1, a2 = 0; i >= WRITTEN; i--) { a2 += S[i].len; circ(Rr.x, Rr.y, rad(a2 / tot), '#3a3a3e', .6); }
   // then the flange over it: an aluminium disc with three windows; the pack reads clearly only through the windows
   [[L, 1], [Rr, -1]].forEach(([p, dir]) => {
@@ -285,6 +314,7 @@ function atlasDraw() {
   for (let i = 0; i < N; i++) { const x0 = xs(pages(i) * 8), x1 = xs(pages(i) * 8 + S[i].len); if (x1 < 0 || x0 > w) continue;
     const on = i === cur, wrt = i < WRITTEN; ln(x0, ty - 7, x0, ty + 7, wrt ? C.line : C.mid, 1); hit(Math.max(x0, G1.x + 12), ty - 22, Math.min(x1, G2.x - 12) - Math.max(x0, G1.x + 12), 36, selScene(i));
     if (wrt) for (let x = x0 + 3; x < x1 - 2; x += 2.6) ln(x, ty - 2, x, ty + 2, on ? C.sig : '#67676b', 1);
+    if (wrt && K.atlas[1] && markOf(i, K.atlas[1])) { g.fillStyle = C.line; g.fillRect(x0 + 2, ty + 5, x1 - x0 - 4, 2); }
     if (x1 - x0 > 16 || on) txt(String(i + 1), x0 + 3, ty - 10, { f: '400 9px "DM Mono"', c: on ? C.sig : (wrt ? C.dim : C.mid) }); }
   g.restore();
   // the head
@@ -301,7 +331,7 @@ function atlasDraw() {
   // the plate's caption and its knobs
   const px0 = W * .44; ln(px0, 24, px0, H - 24, C.faint);
   txt('story print', px0 + 30, 34, { c: C.line, f: 'italic 400 22px "Instrument Serif"' }); txt('engraved from the script · one spoke per scene, one cut per line', px0 + 30, 54);
-  numl(1, `light ${Math.round(K.atlas[1] * 100)}°`, px0 + 38, H - 46); numl(2, `as it stood on day ${K.atlas[2]}`, px0 + 138, H - 46); numl(3, K.atlas[3] ? `rim: ${CAST[K.atlas[3] - 1].toLowerCase()}` : 'rim: all cast', px0 + 310, H - 46);
+  numl(1, `mark: ${MARKS[K.atlas[1]]}`, px0 + 38, H - 46); numl(2, `as it stood on day ${K.atlas[2]}`, px0 + 228, H - 46); numl(3, K.atlas[3] ? `rim: ${CAST[K.atlas[3] - 1].toLowerCase()}` : 'rim: all cast', px0 + 400, H - 46);
   g.fillStyle = C.sig; g.fillRect(W - 120, H - 50, 10, 2); txt('today, inlaid', W - 104, H - 45, { c: C.line });
 }
 
@@ -310,7 +340,7 @@ function develop() {
   if (ip < 1) { g.save(); g.beginPath(); g.rect(0, 0, 40 + ipAt(0, .6) * W, H); g.clip(); developDraw(); g.restore(); return; }
   developDraw(); }
 function developDraw() {
-  const x0 = 150, x1 = W - 70, top = 70, gap = (H - 150) / (CAST.length - 1), [who, cur, ten, act] = K.develop;
+  const x0 = 150, x1 = W - 70, top = 70, gap = (H - 150) / (CAST.length - 1), [who, cur, withK, act] = K.develop, ten = .55, mate = withK && withK - 1 !== who ? withK - 1 : -1;
   const sx = i => x0 + (pages(i) + S[i].len / 16) / pages(N) * (x1 - x0);
   const a0 = act ? ACTS[act - 1] : 0, a1 = act ? (ACTS[act] ?? N) : N;
   // frets: act lines and scene ticks
@@ -323,9 +353,9 @@ function developDraw() {
     if (i < WRITTEN && S[i].cast[c]) { S[i].cast.forEach((o, d) => { if (o && d !== c) y += Math.sign(d - c) * gap * .16 * S[i].heat * (.3 + ten * 1.1); }); }
     return top + c * gap + Math.max(-gap * .42, Math.min(gap * .42, y)); };
   CAST.forEach((name, c) => {
-    const y = top + c * gap, on = c === who;
+    const y = top + c * gap, on = c === who || c === mate; g.globalAlpha = mate >= 0 && !on ? .3 : 1;
     // tuning peg + name
-    circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, K.develop[2]); } else set(0, c); });
+    circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, .55); } else set(0, c); });
     txt(name.toLowerCase(), x0 - 44, y + 4, { a: 'right', c: on ? C.line : C.dim, f: '400 13px "DM Sans"' });
     const amp = (on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0) + Math.sin(t * (30 + c * 7)) * 7 * Math.pow(1 - ipAt(.35, 1), 2) * (ip < 1 ? 1 : 0);   // struck on entry
     const pts = [[x0, y]]; for (let i = 0; i < N; i++) { const x = sx(i); pts.push([x, (i >= a0 && i < a1 ? yOf(c, i) : y) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0))]); } pts.push([x1, y]);
@@ -340,7 +370,12 @@ function developDraw() {
     // clash pins: where two strings are pulled together and heat is high
     for (let i = 0; i < WRITTEN; i++) if (S[i].cast[c] && S[i].heat > .72 && i >= a0 && i < a1) { const d = S[i].cast.findIndex((o, k) => o && k > c); if (d > 0) { const x = sx(i); const ya = yAt(x), yb = yOf(d, i); ln(x, ya, x, yb, i === cur ? C.sig : '#4e4e52', 1); circ(x, ya, 2.2, null, 1, i === cur ? C.sig : C.line); circ(x, yb, 2.2, null, 1, i === cur ? C.sig : C.line); } }
     txt(`${S.slice(0, WRITTEN).filter(s => s.cast[c]).length} sc`, x1 + 12, y + 4, { f: '400 10px "DM Mono"' });
+    g.globalAlpha = 1;
   });
+  // the two strings together: a bridge in every scene they share
+  if (mate >= 0) { const ya = top + who * gap, yb = top + mate * gap; let n = 0;
+    for (let i = 0; i < WRITTEN; i++) if (S[i].cast[who] && S[i].cast[mate] && i >= a0 && i < a1) { const x = sx(i); n++; ln(x, yOf(who, i), x, yOf(mate, i), i === cur ? C.sig : 'rgba(232,232,228,.75)', 1.2); circ(x, yOf(who, i), 2.4, null, 1, i === cur ? C.sig : C.line); circ(x, yOf(mate, i), 2.4, null, 1, i === cur ? C.sig : C.line); }
+    txt(`${CAST[who].toLowerCase()} and ${CAST[mate].toLowerCase()} · ${n} scenes together`, x1, H - 14, { a: 'right', c: C.line, f: 'italic 400 15px "Instrument Serif"' }); void ya; void yb; }
   // the unwritten stretch is bare string
   const xw = sx(WRITTEN - 1) + 10, fade = g.createLinearGradient(xw, 0, xw + 80, 0); fade.addColorStop(0, 'rgba(10,10,11,0)'); fade.addColorStop(1, 'rgba(10,10,11,.72)'); g.fillStyle = fade; g.fillRect(xw, top - 10, x1 - xw - 2, H - top - 60);
   txt('not yet written', (xw + x1) / 2, H - 60, { a: 'center', f: 'italic 400 15px "Instrument Serif"', c: C.mid });
@@ -431,14 +466,14 @@ function paintFrame(s, i, x, y, fw, fh, ex = .5, ct = .5) {
   g.restore();
 }
 function visuals() {
-  const [cur, ex, ct, act] = K.visuals, pad = 56, gap = 10, lab = 22, AR = .46, curveH = 120, headH = 50;
+  const [cur, tm, whoV, act] = K.visuals, ex = .5, ct = .5, pad = 56, gap = 10, lab = 22, AR = .46, curveH = 120, headH = 50;
   let cols = 8; for (const c of [8, 9, 10, 11, 12]) { cols = c; const fw = (W - pad * 2 - gap * (c - 1)) / c; if (Math.ceil(N / c) * (fw * AR + lab) + curveH + headH < H - 30) break; }
   const fw = (W - pad * 2 - gap * (cols - 1)) / cols, fh = fw * AR, rows = Math.ceil(N / cols), rowH = fh + lab;
   const y0 = Math.max(headH + 10, (H - rows * rowH - curveH - headH) / 2 + headH);
   const at = i => [pad + (i % cols) * (fw + gap), y0 + Math.floor(i / cols) * rowH];
   for (let i = 0; i < N; i++) {
-    const [x, y] = at(i), s = S[i], inAct = !act || (i >= ACTS[act - 1] && i < (ACTS[act] ?? N)), on = i === cur;
-    g.globalAlpha = inAct ? 1 : .22;
+    const [x, y] = at(i), s = S[i], inAct = (!act || (i >= ACTS[act - 1] && i < (ACTS[act] ?? N))) && timeOf(s, tm) && (!whoV || s.cast[whoV - 1]), on = i === cur;
+    g.globalAlpha = inAct ? 1 : .16;
     const dv = ip < 1 ? eo((ip * 1.55 - ((i % cols) + Math.floor(i / cols) * 1.6) / (cols + rows * 1.6)) / .45) : 1;   // developing: this frame's own clock
     if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct); if (dv < 1) { g.fillStyle = `rgba(8,8,9,${(1 - dv).toFixed(3)})`; g.fillRect(x, y, fw, fh); } g.strokeStyle = '#2c2c30'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
     else { g.setLineDash([2, 3]); g.strokeStyle = '#2e2e32'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); g.setLineDash([]); txt(s.tod.toLowerCase(), x + fw / 2, y + fh / 2 + 3, { a: 'center', f: '400 9px "DM Mono"', c: '#3a3a3e' }); }
@@ -458,13 +493,14 @@ function visuals() {
   for (let i = 0; i < N; i++) ln(xs(i), cy, xs(i), cy + (ACTS.includes(i) ? 7 : 3), i < WRITTEN ? C.dim : C.faint);
   const xc = lerpPos(curF, i => [xs(i)])[0], yc = cy - val(Math.round(curF)) * 60; ln(xc, yc, xc, cy, 'rgba(240,86,31,.5)', 1); circ(xc, yc, 3, null, 1, C.sig);
   txt('light through the film', pad, cy + 22); txt(`${cur + 1} · ${S[cur].head}`, W - pad, cy + 22, { a: 'right', c: C.line, f: '400 12px "Courier Prime"' });
-  const [nx, ny] = at(cur); anchor = [nx + fw / 2, ny + fh / 2]; num(0, nx + fw - 4, ny - 4); numl(1, 'exposure', pad + 8, y0 - 26); numl(2, 'contrast', pad + 98, y0 - 26); numl(3, 'act', pad + 186, y0 - 26);
+  const [nx, ny] = at(cur); anchor = [nx + fw / 2, ny + fh / 2]; num(0, nx + fw - 4, ny - 4); numl(1, 'time', pad + 8, y0 - 26); numl(2, 'cast', pad + 74, y0 - 26); numl(3, 'act', pad + 140, y0 - 26);
+  if (tm || whoV) { const n = S.slice(0, WRITTEN).filter(s => timeOf(s, tm) && (!whoV || s.cast[whoV - 1])).length; txt(`${n} of ${WRITTEN} written scenes${tm ? ' · ' + TIMES[tm] : ''}${whoV ? ' · with ' + CAST[whoV - 1].toLowerCase() : ''}`, pad + 210, y0 - 22, { c: C.line, f: 'italic 400 15px "Instrument Serif"' }); }
   txt('colour script', W - pad, y0 - 20, { a: 'right', f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
 
 /* SEQUENCE: flatbed, seen from above */
 function sequence() {
-  const [cur, sync, fps, trim] = K.sequence, cx = W / 2, R = Math.min(W * .088, H * .2), f = lerpPos(curF, i => [pages(i + 1)])[0] / pages(N);
+  const [cur, play, pace, tgt] = K.sequence, sync = 0, cx = W / 2, R = Math.min(W * .088, H * .2), f = lerpPos(curF, i => [pages(i + 1)])[0] / pages(N);
   const PL = [[W * .14, 40 + R, f, 'picture · cut'], [W * .86, 40 + R, 1 - f, 'picture · uncut'], [W * .14, H - 44 - R, f, 'sound · cut'], [W * .86, H - 44 - R, 1 - f, 'sound · uncut']];
   const rrOf = q => R * .2 + R * .78 * Math.sqrt(.03 + q * .97);
   PL.forEach(([x, y, q, name], k) => { const rr = rrOf(q), dir = k % 2 ? -1 : 1, pic = k < 2;
@@ -506,11 +542,17 @@ function sequence() {
       for (let x = Math.max(xa, rx0 + 14); x < Math.min(xa + len, rx1 - 14); x += 2) { const u = (x - xa) / len, env = Math.sin(Math.PI * u) ** .6, n = Math.abs(Math.sin(x * 1.31 + i) * Math.sin(x * .37 + p0)),
         q = k === 'dial' ? (3 + 11 * env * (.35 + .65 * n)) : (.8 + 1.4 * n); g.moveTo(x, wy - 14 - q); g.lineTo(x, wy - 14 + q); } g.stroke(); } }
   anchor = [cx, py + 28]; ln(cx, py + 56, cx, wy - 34, C.sig, 1); // the head line: picture and sound meet here
-  const sec = (pages(cur) * 60 + (spin * 2 % 60)) * ipAt(0, .8), tc = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor(spin * 24) % 24).padStart(2, '0')}`;
+  const sec = (pages(cur) * 60 + readT) * ipAt(0, .8), tc = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor(readT * 24) % 24).padStart(2, '0')}`;
   const ty = wy + 70;
   txt(tc, cx, ty, { a: 'center', f: '400 60px "Instrument Serif"', c: C.line });
-  txt(`${fps ? fps + ' fps' : 'stopped'}  ·  sound ${sync > 0 ? '+' : ''}${sync} fr  ·  ${trim ? 'tail' : 'head'} of scene`, cx, ty + 20, { a: 'center' });
-  num(0, sx + scW + 30, sy + 10); num(1, rx1 + 24, wy - 30); num(2, cx + 190, ty - 20); num(3, sx - 30, sy + 10);
+  txt(`${play ? 'read-through at ' + PACE[pace] + '×' : 'stopped'}  ·  scene ${cur + 1}, ${Math.floor(readT / 60)}:${String(Math.floor(readT % 60)).padStart(2, '0')} of ${(S[cur].len / 8).toFixed(1)} min`, cx, ty + 20, { a: 'center' });
+  // the length you are aiming for: a rule with the estimate against the target
+  { const est = pages(N), T = TARGET[tgt], lw = 420, lx = cx - lw / 2, ly = ty + 58, mx = 130, X = m => lx + m / mx * lw; ln(lx, ly, lx + lw, ly, C.mid);
+    for (let m = 0; m <= mx; m += 10) ln(X(m), ly, X(m), ly + (m % 30 ? 3 : 6), C.mid); g.fillStyle = 'rgba(232,232,228,.14)'; g.fillRect(lx, ly - 5, X(Math.min(est, mx)) - lx, 5);
+    ln(X(T), ly - 12, X(T), ly + 8, C.line, 1.2); txt(`target ${T}`, X(T), ly - 16, { a: 'center', c: C.line, f: '400 10px "DM Mono"' });
+    circ(X(pages(cur) + readT / 60), ly - 2.5, 3, null, 1, C.sig);
+    const d = Math.round(est - T); txt(`about ${est.toFixed(0)} min${d ? ` · ${Math.abs(d)} ${d > 0 ? 'over' : 'under'}` : ' · on target'}`, cx, ly + 24, { a: 'center', c: C.line, f: 'italic 400 15px "Instrument Serif"' }); num(3, lx - 24, ly - 2); }
+  num(0, sx + scW + 30, sy + 10); num(1, cx - 200, ty - 20); num(2, cx + 200, ty - 20);
 }
 
 /* BREAKDOWN: stripboard */
@@ -540,6 +582,22 @@ function breakdown() {
   numl(1, 'order', W - 330, 26); numl(2, 'day breaks', W - 250, 26); numl(3, 'cast', W - 150, 26); txt('stripboard', x0, 30, { f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
 
+function renderThumb(k) {
+  const m = MODES[k].id, tc = thumbs[k], tx = tc.getContext('2d'), sv = { g, ip, HITS, anchor, BX: { ...BX }, BXT: { ...BXT } };
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.fillStyle = '#08080a'; tx.fillRect(0, 0, tc.width, tc.height);
+  const sc = Math.max(tc.width / W, tc.height / H) * 1.02; tx.setTransform(sc, 0, 0, sc, (tc.width - W * sc) / 2, (tc.height - H * sc) / 2);
+  g = tx; ip = 1; HITS = [];
+  try { DRAW[m]();
+    if (m === 'atlas' && P) tx.drawImage(P.el, W * .44, 70, W * .56, H - 134);
+    if (m === 'write') { const zw = 640 * (.7 + K.write[1] * .6); tx.fillStyle = ['#F6F6F3', '#E3EAF4', '#F4E3E6', '#F4F0D8', '#E0EEDD'][K.write[3]]; tx.fillRect(W / 2 - zw / 2, 26, zw, H - 70);
+      tx.fillStyle = '#9a9a9a'; let yy = 26 + 80; PAGE.forEach(([kd, t]) => { const ind = { sh: 0, ac: 0, ch: 180, pa: 130, di: 88, tr: 380 }[kd], w = Math.min(zw - 200 - ind, t.length * 7.5); if (/sh|ch|ac|tr/.test(kd)) yy += 18; tx.fillRect(W / 2 - zw / 2 + 118 + ind, yy, w, 9); yy += 18 * Math.ceil(t.length * 7.5 / 440); }); }
+  } catch (e) {}
+  tx.setTransform(1, 0, 0, 1, 0, 0);
+  // hairlines vanish at this size: lay the miniature over itself a pixel apart so its lines carry, the way a contact print is exposed twice
+  tx.globalCompositeOperation = 'lighter'; tx.globalAlpha = .8; tx.drawImage(tc, 1, 0); tx.drawImage(tc, 0, 1); tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+  g = sv.g; ip = sv.ip; HITS = sv.HITS; anchor = sv.anchor; Object.assign(BX, sv.BX); Object.assign(BXT, sv.BXT);
+}
+let thumbK = 0, thumbN = 0;
 const DRAW = { atlas, develop, write, visuals, sequence, breakdown };
 /* ---------- the plate ---------- */
 const plateEl = document.getElementById('plate'); let P = null;
@@ -548,12 +606,12 @@ function engrave() { const d = K.atlas[2], w = Math.max(1, Math.min(N, Math.roun
     title: 'The Archive', sub: `${w} of ${N} scenes  ·  ${pages(w).toFixed(0)} pages  ·  day ${d}`, left: 'draft 3  ·  blue pages', right: `story print no. ${String(d).padStart(3, '0')}` }); }
 let engraveT = 0;
 function onKnob(k, old) {
-  if (mode === 'atlas' && P) { if (k === 1) P.state.light = K.atlas[1];
+  if (mode === 'atlas' && P) { if (k === 1) lastSel = -1;
     if (k === 2) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 150); }
     if (k === 3) engrave(); }
-  if (mode === 'develop' && k === 0) { pluck = 0; SFX.pluck(K.develop[0], K.develop[2]); }
-  if (mode === 'develop' && k === 2 && Math.abs(K.develop[2] - old) > .001) { pluck = .5; }
-  if (mode === 'sequence' && k === 2) SFX.motorRun(K.sequence[2]);
+  if (mode === 'develop' && k === 0) { pluck = 0; SFX.pluck(K.develop[0], .55); }
+  if (mode === 'develop' && k === 2 && K.develop[2]) SFX.pluck(K.develop[2] - 1, .55);
+  if (mode === 'sequence' && (k === 1 || k === 2)) SFX.motorRun(K.sequence[1] ? 14 + K.sequence[2] * 6 : 0);
   if (mode === 'write' && k === 0) setLineKind(ELEM_K[K.write[0]]);
 }
 
@@ -574,16 +632,16 @@ pin.addEventListener('keydown', e => {
 let reveal = 1, revealDur = .5;
 function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(null, '', `?m=${m}${Q.get('day') ? '&day=' + DAY : ''}${Q.get('power') ? '&power=' + Q.get('power') : ''}`);
   if (SK[m] != null) K[m][SK[m]] = CUR;
-  nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  nav.querySelectorAll('.fr[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); if (quiet) { gateAt = MODES.findIndex(x => x.id === m); gatePos(gateAt); } else advance(MODES.findIndex(x => x.id === m));
   plateEl.style.display = m === 'atlas' ? '' : 'none'; pageEl.style.display = m === 'write' ? 'block' : 'none';
   plateEl.style.opacity = 0; pageEl.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { plateEl.style.opacity = 1; pageEl.style.opacity = 1; }));
   if (P) (m === 'atlas' ? P.start() : P.stop()); if (m === 'write') markCur(); if (m === 'develop') pluck = 0;
   if (!quiet && prev !== m) { const dir = Math.sign(MODES.findIndex(x => x.id === m) - MODES.findIndex(x => x.id === prev)) || 1;
     if (cv.width) { SNAP.width = cv.width; SNAP.height = cv.height; SNAP.getContext('2d').drawImage(cv, 0, 0); xf = 0; xdir = dir; }
-    ip = 0; fromA = anchor && [...anchor]; anchor = null; SFX.mode(m, dir);
+    ip = 0; fromA = anchor && [...anchor]; anchor = null; SFX.mode(m, dir); SFX.ambience(m);
     if (m === 'write') { pageEl.classList.remove('feed'); void pageEl.offsetWidth; pageEl.classList.add('feed'); }
     if (m === 'breakdown') { let n = 0; for (let i = 0; i < N; i++) BX[i] = W + 60 + (n++) * 26; } }
-  SFX.motorRun(m === 'sequence' ? K.sequence[2] : 0); lastSel = -1; paintKnobs(); }
+  SFX.motorRun(m === 'sequence' && K.sequence[1] ? 14 + K.sequence[2] * 6 : 0); lastSel = -1; paintKnobs(); }
 // mode change: the old screen dissolves and softens while the new one settles forward from a touch of depth
 const SNAP = document.createElement('canvas'); let xf = 1, xdir = 1;
 const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -591,7 +649,7 @@ const sndBtn = document.getElementById('snd'), sndW = document.getElementById('s
 function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; store.set('lb4-sound', v ? '1' : '0'); }
 sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SFX.tap(); };
 setSound(store.get('lb4-sound') !== '0');
-addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
+addEventListener('pointerdown', () => { SFX.unlock(); if (!booting) SFX.ambience(mode); }, { capture: true });
 addEventListener('keydown', e => { SFX.unlock(); if (document.activeElement === pin || booting) return;
   if (/^[1-6]$/.test(e.key)) setMode(MODES[+e.key - 1].id);
   if (e.key === 'm') setSound(!SFX.isOn());
@@ -613,10 +671,13 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   ease = 1 - Math.exp(-dt * (mode === 'breakdown' && ip < 1 ? 7 : 12)); if (ip < 1) ip = Math.min(1, ip + dt / 1.05);
   const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 13)); if (Math.abs(CUR - curF) < .002) curF = CUR;
   if (!booting && bootT < 1.8) { bootT += dt; power = easeOut(bootT / 1.6); sweep = easeOut((bootT - .25) / 1.1); paintKnobs(); }
-  spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05 * power) + (curF - prevF) * .9 + dt * 9 * Math.pow(1 - ip, 2) * (mode === 'atlas' || mode === 'sequence' ? 1 : 0);   // reels spin up on entry
+  if (mode === 'sequence' && K.sequence[1]) { readT += dt * PACE[K.sequence[2]]; if (readT >= S[CUR].len / 8 * 60) { readT = 0;
+      if (CUR < WRITTEN - 1) { K.sequence[0] = ++CUR; SFX.tick(.3); } else { K.sequence[1] = 0; SFX.motorRun(0); } paintKnobs(); } }
+  spin += dt * (mode === 'sequence' ? (K.sequence[1] ? .4 + K.sequence[2] * .5 : .04) : .05 * power) + (curF - prevF) * .9 + dt * 9 * Math.pow(1 - ip, 2) * (mode === 'atlas' || mode === 'sequence' ? 1 : 0);   // reels spin up on entry
   if (P) P.state.power = power * (mode === 'atlas' ? .15 + .85 * ipAt(.15, 1) : 1);   // the plate's light comes up
-  if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF); lastSel = curF; }
+  if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF, K.atlas[1] ? S.slice(0, WRITTEN).map((_, i) => i).filter(i => markOf(i, K.atlas[1])) : []); lastSel = curF; }
   HITS = []; g.clearRect(0, 0, W, H);
+  if (++thumbN % 4 === 0) renderThumb(thumbK++ % MODES.length);   // one miniature every few frames, so the strip stays live without costing the stage
   DRAW[mode](); bloom();
   if (xf < 1) { // the old screen leaves like a frame pulled down through the gate: a short, accelerating pull as the shutter closes over it
     xf = Math.min(1, xf + dt / .42); const p = xf * xf, off = -xdir * p * cv.height * .28;
@@ -639,13 +700,13 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
   requestAnimationFrame(loop); }
 Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => { fit(); new ResizeObserver(fit).observe(stage);
-  try { P = createPrint(plateEl); P.state.light = K.atlas[1]; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }
+  try { P = createPrint(plateEl); P.state.light = .35; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }
   setMode(mode, true); requestAnimationFrame(loop);
   const pw = document.getElementById('power');
   if (Q.get('power') === '0') { pw.remove(); bootT = 9; power = 1; sweep = 1; paintKnobs(); return; }
   booting = true; power = 0; sweep = 0; paintKnobs(); document.body.classList.add('booting');
   const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go);
-    SFX.unlock(); setTimeout(() => SFX.boot(), 40); pw.classList.add('off'); setTimeout(() => pw.remove(), 700);
+    SFX.unlock(); setTimeout(() => SFX.boot(), 40); setTimeout(() => SFX.ambience(mode), 900); pw.classList.add('off'); setTimeout(() => pw.remove(), 700);
     booting = false; bootT = 0; reveal = 0; revealDur = 1.1; setTimeout(() => document.body.classList.remove('booting'), 250); };
   addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go);
   setTimeout(go, 6000); });   // never leave it looking stuck: power on by itself (silently, if nobody has clicked yet)

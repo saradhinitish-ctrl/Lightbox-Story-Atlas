@@ -85,3 +85,11 @@ What changed:
 ## Round 5b: the print changes smoothly
 - **③ day and ④ cast re-engrave the plate with a graver sweep.** The plate holds two engravings, the old one and the new one. A shader shows the old one, and a hot orange line sweeps round in scene order, about 1.1 s, with the new cuts appearing behind it. The text below the disc crossfades.
 - **② marks fade in scene by scene.** This happens on the reel rings, the tape ticks and the print, where the wedges grow out from the hub. Before, they switched on in one frame.
+
+## Round 6: touchable, and connected
+- **The print follows the dials live.** The plate is engraved twice: today's print, and the same plate uncut. ③ day moves a boundary round the plate that follows the knob continuously, with a hot graver edge while it moves. Past the boundary the plate shows uncut. ④ cast fills the other rim tracks back in, one by one. Nothing waits and re-engraves any more.
+- **Hover anything.** A scene under the cursor gets corner brackets and a tag with its number, heading and length, with a very soft tick as you cross scenes.
+- **Drag to scrub.** You can pull the atlas tape or reels sideways, run across the develop frets, visuals frames or breakdown strips, or drag round the plate's spokes. The scroll wheel steps scenes in any machine.
+- **The plate leans toward the cursor.** The raking light slides across the grooves, and the spoke under the pointer lifts.
+- **Develop strings ring when you brush across them**, and each one plucks its own string. **Breakdown strips lift** under the hand.
+- **Write: the page rolls up during the walk in.** It starts as soon as you pick Write, and its sound starts with it. Before, the page sat still and then re-rolled after landing.

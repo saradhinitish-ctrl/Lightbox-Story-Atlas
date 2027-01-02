@@ -188,6 +188,8 @@ footer .knob{transition:opacity .4s,background .25s}
 #page .pn{position:absolute;right:64px;top:36px;font:400 14.6px "Courier Prime"}
 #page .fold{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#00000008,transparent 4%,transparent 96%,#00000008)}
 #page.focus .in div:not(.cur){color:#b7b7b3}
+#tag{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:flex;align-items:baseline;gap:9px;padding:6px 10px;border-radius:7px;background:#0d0d0fee;border:1px solid #2e2e32;font:400 11px "DM Sans";color:#d4d4d0;white-space:nowrap;opacity:0;transition:opacity .15s;box-shadow:0 10px 24px -10px #000}
+#tag.on{opacity:1}#tag b{font:500 10.5px "DM Mono";color:#F0561F}#tag span{color:#77777A;font-size:10.5px}
 #page.feed{animation:feed .9s cubic-bezier(.22,.75,.15,1) both}
 @keyframes feed{0%{translate:0 180px;opacity:0;clip-path:inset(0 0 100% 0)}12%{opacity:1}100%{translate:0 0;opacity:1;clip-path:inset(0 0 0 0)}}
 .knob{position:relative;transition:background .25s}
@@ -355,7 +357,7 @@ let anchor = null, fromA = null, readT = 0;   // readT: seconds into the current
 let t = 0, spin = 0, pluck = 0, HITS = [], ip = 1; arm(0, true);   // ip: how far the current mode's entrance has run, 0 → 1
 const eo = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), ipAt = (a, b) => eo((ip - a) / (b - a));
 const hit = (x, y, w, h, fn) => HITS.push({ x, y, w, h, fn });
-const selScene = i => () => { if (SK[mode] == null) return; set(SK[mode], i); SFX.tap(); };
+const selScene = i => { const f = quiet => { if (SK[mode] == null) return; if (K[mode][SK[mode]] === i) { if (!quiet) SFX.tap(); return; } set(SK[mode], i); if (!quiet) SFX.tap(); }; f.scene = i; return f; };
 const lerpPos = (f, at) => { const i = Math.floor(f), fr = f - i, p0 = at(Math.max(0, i)), p1 = at(Math.min(N - 1, i + 1)); return p0.map((v, k) => v + (p1[k] - v) * fr); };
 /* ATLAS: the tape transport. Left reel = written script (take-up); right reel = what's left to write. */
 function atlas() {
@@ -441,7 +443,7 @@ function developDraw() {
     // tuning peg + name
     circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, .55); } else set(0, c); });
     txt(name.toLowerCase(), x0 - 44, y + 4, { a: 'right', c: on ? C.line : C.dim, f: '400 13px "DM Sans"' });
-    const amp = (on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0) + Math.sin(t * (30 + c * 7)) * 7 * Math.pow(1 - ipAt(.35, 1), 2) * (ip < 1 ? 1 : 0);   // struck on entry
+    const amp = (on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0) + Math.sin(t * (30 + c * 7)) * 7 * Math.pow(1 - ipAt(.35, 1), 2) * (ip < 1 ? 1 : 0) + (PL[c] < 3 ? Math.sin(t * (46 + c * 6)) * 8 * Math.exp(-PL[c] * 2.6) : 0);   // struck on entry, or brushed
     const pts = [[x0, y]]; for (let i = 0; i < N; i++) { const x = sx(i); pts.push([x, (i >= a0 && i < a1 ? yOf(c, i) : y) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0))]); } pts.push([x1, y]);
     // one smooth curve through the scenes (Catmull-Rom), sampled so the wound stretches can follow it exactly
     const yAt = x => { let k = 0; while (k < pts.length - 2 && pts[k + 1][0] < x) k++; const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(pts.length - 1, k + 2)], u = Math.max(0, Math.min(1, (x - p1[0]) / ((p2[0] - p1[0]) || 1)));
@@ -648,7 +650,7 @@ function breakdown() {
   const shade = s => s.tod === 'NIGHT' ? (s.ext ? '#4a4a4e' : '#2f2f33') : (s.ext ? '#cfcfca' : '#EDEDEA');
   let settle = 0; idx.forEach(i => { if (BX[i] != null) settle = Math.max(settle, Math.abs((BX[i] ?? 0) - (BXT[i] ?? 0))); }); const dbA = Math.max(0, 1 - settle / 30);
   const SXT = {}; idx.forEach((i, n) => { const s = S[i], dim = who && !s.cast[who - 1];
-    SXT[i] = x; BXT[i] = x; BX[i] = BX[i] == null ? x : BX[i] + (x - BX[i]) * ease; const xr = x; x = BX[i];
+    SXT[i] = x; BXT[i] = x; BX[i] = BX[i] == null ? x : BX[i] + (x - BX[i]) * ease; const xr = x; x = BX[i]; g.save(); g.translate(0, -LIFT[i] * 9);
     g.globalAlpha = dim ? .18 : 1; g.fillStyle = shade(s); g.fillRect(x, top, sw - 2, bh);
     const ink = s.tod === 'NIGHT' ? '#EDEDEA' : '#141414';
     g.save(); g.translate(x + sw / 2 + 3, top + bh - 12); g.rotate(-Math.PI / 2); txt(`${String(i + 1).padStart(2, '0')}  ${s.head}`, 0, 0, { f: '400 10.5px "Courier Prime"', c: ink }); g.restore();
@@ -657,7 +659,7 @@ function breakdown() {
     ln(x + 2, top + 40, x + sw - 4, top + 40, s.tod === 'NIGHT' ? '#5a5a5e' : '#b8b8b4', .6);
     if (i >= WRITTEN) { g.fillStyle = '#0A0A0B99'; g.fillRect(x, top, sw - 2, bh); }
     hit(x, top, sw - 2, bh, selScene(i)); if (i === cur) { reg('strip', x - 10, top - 34, sw + 18, bh + 44); g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); anchor = [x + sw / 2, top + bh / 2]; }
-    g.globalAlpha = 1; x = xr + sw; acc += s.len;
+    g.restore(); g.globalAlpha = 1; x = xr + sw; acc += s.len;
     if (days && acc >= 64 && n < N - 1) { g.globalAlpha = dbA; g.fillStyle = '#000'; g.fillRect(x, top - 14, 22, bh + 28); g.strokeStyle = C.mid; g.strokeRect(x + .5, top - 13.5, 21, bh + 27);
       g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; g.globalAlpha = 1; }
   });
@@ -696,7 +698,7 @@ const camNow = () => CAM.e >= 1 ? CAM.b : camAt(CAM.a, CAM.b, CAM.e);
 function go(m) { if (booting) return; TOUR.close(true); if (m !== mode) TOUR.cancel();
   if (m === mode && settled()) return;
   const from = CAM.b ? camNow() : focusOf(mode), same = m === mode;
-  flightFrom = inRoom ? null : mode; if (!same) { MODES.forEach(x => { if (x.id !== m && x.id !== mode) renderInto(x.id, .5); }); setMode(m); ip = 0; } else SFX.room(0);
+  flightFrom = inRoom ? null : mode; if (!same) { MODES.forEach(x => { if (x.id !== m && x.id !== mode) renderInto(x.id, .5); }); setMode(m); ip = 0; } else { SFX.room(0); if (m === 'write') SFX.prime('write'); }
   CAM = { a: from, b: focusOf(m), e: 0, dur: inRoom ? .85 : 1.25 }; inRoom = false; roomHover = -1; document.body.classList.remove('inroom'); }
 function openRoom() { if (booting || inRoom) return; TOUR.close(true); TOUR.cancel(); flightFrom = null; MODES.forEach(x => renderInto(x.id, .5));
   CAM = { a: camNow(), b: overview(), e: 0, dur: .8 }; inRoom = true; roomHover = MODES.findIndex(x => x.id === mode); document.body.classList.add('inroom');
@@ -707,7 +709,6 @@ function stepRoom(dt) {
   if (CAM.e < 1) CAM.e = Math.min(1, CAM.e + dt / CAM.dur);
   const st = settled(); if (st !== wasSettled) { wasSettled = st; const vis = on => on ? 'visible' : 'hidden';
     plateEl.style.visibility = vis(st && mode === 'atlas'); pageEl.style.visibility = vis(st && mode === 'write');
-    if (st && mode === 'write') { pageEl.classList.remove('feed'); void pageEl.offsetWidth; pageEl.classList.add('feed'); SFX.machine('write'); }
     if (st) { SUP.landed(); TOUR.landed(); } }
 }
 // draw one machine into its own buffer, the same code that draws the stage, so the room is always the real thing
@@ -719,14 +720,16 @@ function renderInto(m, q) {
   g = bx; if (!live) ip = 1; HITS = []; REGS = {};
   try { DRAW[m]();
     if (m === 'atlas' && P) { if (mode !== 'atlas') P.once(); bx.drawImage(P.el, W * .44, 70, W * .56, H - 134); }
-    if (m === 'write') paintPage(bx);
+    if (m === 'write') paintPage(bx, m === mode ? rollNow() : 1);
   } catch (e) { console.warn(e); }
   g = sv.g; ip = sv.ip; HITS = sv.HITS; anchor = sv.anchor; REGS = sv.REGS; if (!live) { Object.assign(BX, sv.BX); Object.assign(BXT, sv.BXT); }
   b.q = q; return b; }
 // the page is a real DOM page; in the room it is painted from the same lines
-function paintPage(c) {
-  const sc = .7 + K.write[1] * .6, pw = 640, ph = H - 70, x0 = W / 2 - pw * sc / 2;
-  c.save(); c.translate(x0, 26); c.scale(sc, sc);
+// the page feeds up out of the platen while the camera walks in, so the roll and the arrival are one movement
+const rollNow = () => mode === 'write' && !inRoom && CAM.e < 1 ? Math.max(0, Math.min(1, (CAM.e - .04) / .96)) : 1;
+function paintPage(c, roll = 1) {
+  const sc = .7 + K.write[1] * .6, pw = 640, ph = H - 70, x0 = W / 2 - pw * sc / 2, e = 1 - Math.pow(1 - roll, 3);
+  c.save(); c.translate(x0, 26); if (roll < 1) { c.beginPath(); c.rect(-60, -40, pw * sc + 120, (ph + 80) * e); c.clip(); c.translate(0, 180 * (1 - e)); c.globalAlpha = Math.min(1, roll * 8); } c.scale(sc, sc);
   c.fillStyle = ['#F6F6F3', '#E3EAF4', '#F4E3E6', '#F4F0D8', '#E0EEDD'][K.write[3]]; c.shadowColor = '#000'; c.shadowBlur = 40; c.shadowOffsetY = 18; c.fillRect(0, 0, pw, ph / sc); c.shadowColor = 'transparent';
   c.beginPath(); c.rect(0, 0, pw, ph / sc); c.clip(); c.fillStyle = '#141414'; c.textBaseline = 'alphabetic';
   c.font = '400 14.6px "Courier Prime"'; c.textAlign = 'right'; c.fillText(document.getElementById('pn').textContent, pw - 64, 50); c.textAlign = 'left';
@@ -964,14 +967,16 @@ const TOUR = (() => {
   return { open, close, key, draw, get on() { return on; }, landed() { if (want) open(); }, cancel() { want = false; } };
 })();
 
-function engrave() { const d = K.atlas[2], w = Math.max(1, Math.min(N, Math.round(N * Math.min(1, d / 117))));
-  P.engrave({ len: S.map(s => s.len), written: w, acts: ACTS, lines: i => S[i].lines, rev: i => S[i].rev, cast: K.atlas[3] ? [CAST[K.atlas[3] - 1]] : CAST, in: (i, t) => S[i].cast[K.atlas[3] ? K.atlas[3] - 1 : t],
-    title: 'The Archive', sub: `${w} of ${N} scenes  ·  ${pages(w).toFixed(0)} pages  ·  day ${d}`, left: 'draft 3  ·  blue pages', right: `story print no. ${String(d).padStart(3, '0')}` }); }
+// the plate is cut once; the day and cast dials then move over it continuously, like a shutter over a finished print
+function engrave() { const w = WRITTEN;
+  P.engrave({ len: S.map(s => s.len), written: w, acts: ACTS, lines: i => S[i].lines, rev: i => S[i].rev, cast: CAST, in: (i, t) => S[i].cast[t],
+    title: 'The Archive', sub: `${w} of ${N} scenes  ·  ${pages(w).toFixed(0)} pages  ·  day ${DAY}`, left: 'draft 3  ·  blue pages', right: `story print no. ${String(DAY).padStart(3, '0')}` });
+  plateDials(); }
+function plateDials() { if (!P) return; const d = K.atlas[2]; P.setDay(Math.min(WRITTEN, N * Math.min(1, d / 117))); P.setCast(K.atlas[3] ? K.atlas[3] - 1 : -1); }
 let engraveT = 0;
 function onKnob(k, old) {
   if (mode === 'atlas' && P) { if (k === 1) lastSel = -1;
-    if (k === 2) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 150); }
-    if (k === 3) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 120); } }
+    if (k === 2 || k === 3) plateDials(); }
   if (mode === 'develop' && k === 0) { pluck = 0; SFX.pluck(K.develop[0], .55); }
   if (mode === 'develop' && k === 2 && K.develop[2]) SFX.pluck(K.develop[2] - 1, .55);
   if (mode === 'sequence' && (k === 1 || k === 2)) SFX.motorRun(K.sequence[1] ? 14 + K.sequence[2] * 6 : 0);
@@ -1024,16 +1029,53 @@ addEventListener('keydown', e => { SFX.unlock(); if (booting) return;
 
 /* ---------- direct manipulation on the drawing and the plate ---------- */
 const hitAt = (x, y) => { for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
-cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+/* ---------- touch: every part of a drawing answers the hand. Hover names it, drag scrubs it, strings ring when you run across them ---------- */
+const tagEl = document.createElement('div'); tagEl.id = 'tag'; document.body.append(tagEl);
+let PX = 0, PY = 0, CX = 0, CY = 0, pIn = false, drag = null, HS = -1, hovR = null, hovA = 0, lastPY = null, wheelAcc = 0, tagX = 0, tagY = 0, tagHTML = '', tagOn = false;
+const PL = new Float32Array(CAST.length).fill(9), LIFT = new Float32Array(N);
+const sceneTag = i => `<b>${String(i + 1).padStart(2, '0')}</b>${S[i].head}<span>${(S[i].len / 8).toFixed(1)} pp${i >= WRITTEN ? ' · not yet written' : ''}</span>`;
+function showTag(html) { tagOn = !!html; if (html && html !== tagHTML) { tagHTML = html; tagEl.innerHTML = html; } tagEl.classList.toggle('on', tagOn); }
+const local = e => { const r = cv.getBoundingClientRect(); CX = e.clientX; CY = e.clientY; return [e.clientX - r.left, e.clientY - r.top]; };
+const inReg = (k, x, y) => { const R = REGS[k]; return R && x >= R[0] && x <= R[0] + R[2] && y >= R[1] && y <= R[1] + R[3]; };
+cv.addEventListener('pointermove', e => { const [x, y] = local(e); pIn = true;
   if (!settled()) { const k = inRoom ? tileAt(x, y) : -1; if (k !== roomHover && k >= 0) { SFX.tick(.15 + k * .08); SUP.say(ROOM_SAY[k], 'hover'); } roomHover = k; cv.style.cursor = k >= 0 ? 'pointer' : 'default'; return; }
-  cv.style.cursor = hitAt(x, y) ? 'pointer' : 'default'; });
-cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (!settled()) { const k = inRoom ? tileAt(x, y) : -1; if (k >= 0) go(MODES[k].id); return; }
-  const h = hitAt(x, y); if (h) h.fn(); });
+  if (mode === 'develop' && lastPY != null && x > 150 && x < W - 70) { const gap = (H - 150) / (CAST.length - 1);   // run a finger across the strings
+    CAST.forEach((_, c) => { const sy = 70 + c * gap; if ((lastPY - sy) * (y - sy) < 0) { PL[c] = 0; SFX.pluck(c, .35 + Math.min(.4, Math.abs(e.movementY) / 60), .4); } }); }
+  lastPY = y; PX = x; PY = y;
+  if (drag && drag.tape != null) { if (Math.abs(x - drag.x) > 4) drag.moved = true; if (drag.moved) set(0, Math.max(0, Math.min(N - 1, Math.round(drag.tape - (x - drag.x) / 14)))); return; }
+  if (drag) { const h = hitAt(x, y); if (h && h.fn.scene != null && h.fn.scene !== drag.last) { drag.last = h.fn.scene; h.fn(true); } return; }
+  const h = hitAt(x, y); cv.style.cursor = mode === 'atlas' && (inReg('reels', x, y) || (h && h.fn.scene != null)) ? 'grab' : h ? 'pointer' : 'default'; });
+cv.addEventListener('pointerleave', () => { pIn = false; lastPY = null; });
+cv.addEventListener('pointerdown', e => { const [x, y] = local(e); if (!settled()) return; const h = hitAt(x, y);
+  // the atlas tape is pulled, like real tape: grab the reels or the tape and drag sideways
+  if (mode === 'atlas' && (inReg('reels', x, y) || (h && h.fn.scene != null))) { drag = { tape: K.atlas[0], x, moved: false, h }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; return; }
+  if (h) { h.fn(); if (h.fn.scene != null) { drag = { last: h.fn.scene }; cv.setPointerCapture(e.pointerId); } } });
+cv.addEventListener('pointerup', () => { if (drag && drag.tape != null && !drag.moved && drag.h) drag.h.fn(); if (drag && drag.tape != null) cv.style.cursor = 'grab'; drag = null; });
+cv.addEventListener('click', e => { const [x, y] = local(e); if (!settled()) { const k = inRoom ? tileAt(x, y) : -1; if (k >= 0) go(MODES[k].id); } });
+// the scroll wheel turns the scene: run through the script without finding the dial
+cv.addEventListener('wheel', e => { if (e.ctrlKey || !settled() || SK[mode] == null) return; e.preventDefault(); wheelAcc += e.deltaY + e.deltaX; const n = Math.trunc(wheelAcc / 50); if (n) { wheelAcc -= n * 50; set(SK[mode], K[mode][SK[mode]] + n); } }, { passive: false });
 // pinch out (or ctrl + scroll) steps back into the room; pinch in on a machine walks up to it
 cv.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); if (e.deltaY > 4 && !inRoom && settled()) openRoom(); else if (e.deltaY < -4 && inRoom) { const r = cv.getBoundingClientRect(), k = tileAt(e.clientX - r.left, e.clientY - r.top); go(k >= 0 ? MODES[k].id : mode); } }, { passive: false });
-plateEl.addEventListener('pointermove', e => { plateEl.style.cursor = P && P.pick(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default'; });
-plateEl.addEventListener('click', e => { const i = P.pick(e.clientX, e.clientY); if (i >= 0) { set(0, i); SFX.tap(1); } });
+// the plate leans toward your hand so the light slides across the cuts; a spoke lifts when you point at it; drag round it to scrub
+let plateDrag = false, plateHov = -1;
+plateEl.addEventListener('pointermove', e => { if (!P) return; CX = e.clientX; CY = e.clientY; const r = plateEl.getBoundingClientRect(); P.tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1);
+  const i = P.pick(e.clientX, e.clientY); if (i !== plateHov) { plateHov = i; P.hover(i); if (i >= 0) SFX.tick(.1 + (i % 9) * .05, .3); }
+  showTag(i >= 0 ? sceneTag(i) : ''); plateEl.style.cursor = i >= 0 ? (plateDrag ? 'grabbing' : 'pointer') : 'default';
+  if (plateDrag && i >= 0 && i !== K.atlas[0]) set(0, i); });
+plateEl.addEventListener('pointerleave', () => { if (!P) return; P.tilt(0, 0); P.hover(-1); plateHov = -1; showTag(''); });
+plateEl.addEventListener('pointerdown', e => { if (!P) return; const i = P.pick(e.clientX, e.clientY); if (i >= 0) { plateDrag = true; plateEl.setPointerCapture(e.pointerId); if (i !== K.atlas[0]) set(0, i); SFX.tap(1); } });
+plateEl.addEventListener('pointerup', () => { plateDrag = false; });
+function touchFrame(dt) {
+  const live = settled() && pIn && !(drag && drag.tape != null && drag.moved), h = live ? hitAt(PX, PY) : null, sc = h && h.fn.scene != null ? h.fn.scene : -1;
+  if (sc !== HS) { if (sc >= 0 && !drag) SFX.tick(.1 + (sc % 9) * .05, .3); HS = sc; }
+  if (h) { const to = [h.x, h.y, h.w, h.h]; hovR = hovR && hovA > .05 ? hovR.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 24))) : to; }
+  hovA += ((h ? 1 : 0) - hovA) * (1 - Math.exp(-dt * 16));
+  if (hovR && hovA > .02 && settled()) { const [x, y, w, hh] = hovR, k = Math.max(3, Math.min(9, w / 3, hh / 3)); g.save(); g.globalAlpha = hovA * .9; g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath();
+    [[x - 3, y - 3, 1, 1], [x + w + 3, y - 3, -1, 1], [x - 3, y + hh + 3, 1, -1], [x + w + 3, y + hh + 3, -1, -1]].forEach(([px, py, sx, sy]) => { g.moveTo(px + sx * k, py); g.lineTo(px, py); g.lineTo(px, py + sy * k); }); g.stroke(); g.restore(); }
+  if (!(mode === 'atlas' && plateHov >= 0)) showTag(sc >= 0 && live ? sceneTag(sc) : '');
+  const tw = tagEl.offsetWidth, tx = Math.min(innerWidth - tw - 12, CX + 16), ty = CY + 20; tagX += (tx - tagX) * (1 - Math.exp(-dt * 20)); tagY += (ty - tagY) * (1 - Math.exp(-dt * 20)); if (!tagOn) { tagX = tx; tagY = ty; }
+  tagEl.style.transform = `translate(${tagX.toFixed(1)}px,${tagY.toFixed(1)}px)`;
+  for (let c = 0; c < PL.length; c++) PL[c] += dt; for (let i = 0; i < N; i++) LIFT[i] += ((mode === 'breakdown' && i === HS ? 1 : 0) - LIFT[i]) * (1 - Math.exp(-dt * 14)); }
 
 /* ---------- the loop ---------- */
 let last = performance.now(), lastSel = -1, power = 1, booting = false, bootT = 0;
@@ -1050,7 +1092,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (mode === 'atlas' && P && (Math.abs(curF - lastSel) > .001 || mMoving)) { const ms = []; for (let i = 0; i < WRITTEN; i++) if (MA[i] * MO > .01) ms.push([i, MA[i] * MO]); P.select(curF, ms); lastSel = curF; }
   HITS = []; g.clearRect(0, 0, W, H);
   stepRoom(dt);
-  if (mode !== 'write' && !inRoom && CAM.e > .2) SFX.machine(mode);   // the same moment its entrance starts
+  if (!inRoom && CAM.e > (mode === 'write' ? .1 : .2)) SFX.machine(mode);   // the same moment its entrance starts
   if (settled()) { REGS = {}; DRAW[mode](); } else drawRoom(); bloom();
   if (xf < 1) { // the old screen leaves like a frame pulled down through the gate: a short, accelerating pull as the shutter closes over it
     xf = Math.min(1, xf + dt / .42); const p = xf * xf, off = -xdir * p * cv.height * .28;
@@ -1071,7 +1113,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
-  drawHL(dt); DESK.draw(); TOUR.draw(dt); requestAnimationFrame(loop); }
+  touchFrame(dt); drawHL(dt); DESK.draw(); TOUR.draw(dt); requestAnimationFrame(loop); }
 Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => { fit(); new ResizeObserver(fit).observe(stage);
   try { P = createPrint(plateEl); P.state.light = .35; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }
   setMode(mode, true); CAM = { a: focusOf(mode), b: focusOf(mode), e: 1, dur: 1 }; pageEl.style.display = 'block'; plateEl.style.visibility = mode === 'atlas' ? 'visible' : 'hidden'; pageEl.style.visibility = mode === 'write' ? 'visible' : 'hidden'; requestAnimationFrame(loop);

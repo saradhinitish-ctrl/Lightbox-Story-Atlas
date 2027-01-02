@@ -26,16 +26,17 @@ export function createPrint(host) {
   // two engravings: the one on the plate, and the one being cut. A change never swaps in one frame: a graver arm sweeps round the plate
   // in scene order and the new cuts appear behind it, a hot line at its edge.
   const SETS = [0, 1].map(() => { const colour = cnv(), rough = cnv(), normal = cnv(), map = tex(colour); map.colorSpace = THREE.SRGBColorSpace; return { colour, rough, normal, map, nmap: tex(normal), rmap: tex(rough) }; });
-  let cur = 0, colour = SETS[0].colour, rough = SETS[0].rough, normal = SETS[0].normal;
-  const U_ = { mapB: { value: SETS[0].map }, normalMapB: { value: SETS[0].nmap }, roughnessMapB: { value: SETS[0].rmap }, uSweep: { value: 1 } };
+  let colour = SETS[0].colour, rough = SETS[0].rough, normal = SETS[0].normal;
+  const U_ = { mapB: { value: SETS[1].map }, normalMapB: { value: SETS[1].nmap }, roughnessMapB: { value: SETS[1].rmap }, uDay: { value: 2 }, uHeat: { value: 0 }, uCast: { value: new Array(8).fill(1) } };
   const face = new THREE.MeshStandardMaterial({ map: SETS[0].map, normalMap: SETS[0].nmap, normalScale: new THREE.Vector2(1.4, 1.4), roughnessMap: SETS[0].rmap, metalness: .92, roughness: 1 });
   face.onBeforeCompile = sh => { Object.assign(sh.uniforms, U_);
-    const W_ = `uniform sampler2D mapB; uniform sampler2D normalMapB; uniform sampler2D roughnessMapB; uniform float uSweep;
+    const W_ = `uniform sampler2D mapB; uniform sampler2D normalMapB; uniform sampler2D roughnessMapB; uniform float uDay; uniform float uHeat; uniform float uCast[8];
       float sweepW(vec2 uv, out float glow) { vec2 d = vec2(uv.x * ${PW}.0 - ${512 * U}.0, (1.0 - uv.y) * ${PH}.0 - ${560 * U}.0); float r = length(d) / ${U.toFixed(2)};
-        float rel = mod(atan(d.y, d.x) + 1.5707963, 6.2831853) / 6.2831853; float inside = step(40.0, r) * (1.0 - step(520.0, r));
-        float e = uSweep * 1.04; glow = inside * exp(-abs(rel - e) * 420.0) * step(uSweep, .999) * smoothstep(60.0, 90.0, r);
-        return mix(smoothstep(0.55, 1.0, uSweep), 1.0 - smoothstep(e - .025, e, rel), inside); }
-`;
+        float rel = mod(atan(d.y, d.x) + 1.5707963, 6.2831853) / 6.2831853; float inside = step(40.0, r) * (1.0 - step(500.0, r));
+        float w = inside * smoothstep(uDay - .004, uDay + .004, rel);                        // past the day: the plate as it was, uncut
+        float tk = floor((r - 434.5) / 11.0); if (tk >= 0.0 && tk < 8.0) { int ti = int(tk); w = max(w, 1.0 - uCast[ti]); }   // a track not shown is filled back in
+        glow = inside * exp(-abs(rel - uDay) * 700.0) * uHeat * smoothstep(60.0, 90.0, r) * (1.0 - smoothstep(470.0, 490.0, r));
+        return w; }\n`;
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', W_ + 'void main() { float gGlow = 0.0; float gW = sweepW(vMapUv, gGlow);')
       .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('vec4 sampledDiffuseColor = texture2D( map, vMapUv );', 'vec4 sampledDiffuseColor = mix(texture2D( map, vMapUv ), texture2D( mapB, vMapUv ), gW);'))
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = mix(texture2D( normalMap, vNormalMapUv ).xyz, texture2D( normalMapB, vNormalMapUv ).xyz, gW) * 2.0 - 1.0;'))
@@ -53,8 +54,12 @@ export function createPrint(host) {
   const over = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: ovt, transparent: true, depthWrite: false, toneMapped: false }));
   over.rotation.x = -Math.PI / 2; over.position.y = T + .25 + .004; scene.add(over);
   let geo = null;                                                     // layout of the last engraving, for picking and the overlay
+  let lastArgs = [null, []], hov = -1;
+  function hover(i) { if (i === hov) return; hov = i; select(...lastArgs); }
   function select(f, marks = []) {                                    // f: fractional scene index, eased by the caller; marks: scenes to stand out
-    const o = ov.getContext('2d'); o.clearRect(0, 0, 1024, 1320); if (!geo || f == null) { ovt.needsUpdate = true; return; }
+    lastArgs = [f, marks]; const o = ov.getContext('2d'); o.clearRect(0, 0, 1024, 1320); if (!geo || f == null) { ovt.needsUpdate = true; return; }
+    if (hov >= 0 && hov < geo.n) { const b0 = geo.A0 + geo.cum[hov] / geo.tot * geo.SPAN, b1 = geo.A0 + geo.cum[hov + 1] / geo.tot * geo.SPAN;
+      o.fillStyle = 'rgba(255,255,255,.1)'; o.beginPath(); o.arc(512, 560, 488, b0, b1); o.arc(512, 560, 66, b1, b0, true); o.closePath(); o.fill(); o.strokeStyle = 'rgba(255,255,255,.55)'; o.lineWidth = 2; o.beginPath(); o.arc(512, 560, 496, b0, b1); o.stroke(); }
     marks.forEach(m => { const [i, a] = Array.isArray(m) ? m : [m, 1], b0 = geo.A0 + geo.cum[i] / geo.tot * geo.SPAN, b1 = geo.A0 + geo.cum[i + 1] / geo.tot * geo.SPAN, rr = 66 + (430 - 66) * (.35 + .65 * a);
       o.fillStyle = `rgba(255,255,255,${(.13 * a).toFixed(3)})`; o.beginPath(); o.arc(512, 560, rr, b0, b1); o.arc(512, 560, 66, b1, b0, true); o.closePath(); o.fill();
       o.strokeStyle = `rgba(255,255,255,${(.85 * a).toFixed(3)})`; o.lineWidth = 4; o.beginPath(); o.arc(512, 560, 470, b0 + .003, b1 - .003); o.stroke(); });
@@ -76,9 +81,9 @@ export function createPrint(host) {
   }
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; scene.add(bed);
 
-  let first = true;
-  function engrave(data) {
-    const old = SETS[cur]; cur = first ? 0 : 1 - cur; const S2 = SETS[cur]; colour = S2.colour; rough = S2.rough; normal = S2.normal;
+  function engrave(data) { cut(SETS[1], { ...data, written: 0, in: () => false, rev: () => false }); cut(SETS[0], data); geo.written = data.written; }
+  function cut(S2, data) {
+    colour = S2.colour; rough = S2.rough; normal = S2.normal;
     const h = height.getContext('2d'), c = colour.getContext('2d'), r = rough.getContext('2d');
     h.fillStyle = '#fff'; h.fillRect(0, 0, PW, PH); h.save(); h.scale(U, U);
     const cx = 512, cy = 560, inlay = [];
@@ -144,18 +149,22 @@ export function createPrint(host) {
     inlay.forEach(([a, r0, r1, kind]) => { c.lineWidth = kind === 'dial' ? 1.6 : 2.2; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke(); if (kind === 'dial') { c.beginPath(); c.arc(cx + Math.cos(a) * (r1 + 5), cy + Math.sin(a) * (r1 + 5), 3, 0, 7); c.fill(); } });
     r.strokeStyle = '#d8d8d8'; r.lineWidth = 3; inlay.forEach(([a, r0, r1]) => { r.beginPath(); r.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); r.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); r.stroke(); });
     c.restore(); r.restore(); S2.map.needsUpdate = S2.nmap.needsUpdate = S2.rmap.needsUpdate = true;
-    // the old engraving stays on the plate; the new one is cut in behind the sweep
-    face.map = first ? S2.map : old.map; face.normalMap = first ? S2.nmap : old.nmap; face.roughnessMap = first ? S2.rmap : old.rmap;
-    U_.mapB.value = S2.map; U_.normalMapB.value = S2.nmap; U_.roughnessMapB.value = S2.rmap; U_.uSweep.value = first ? 1 : 0; first = false;
   }
 
   const state = { light: .35, power: 0 };
+  let dayT = 1e9, dayF = 1e9, castT = -1;   // the day dial's scene count, followed continuously; the one cast track shown (-1: all)
+  const frac = w => { if (!geo) return 2; const i = Math.max(0, Math.min(geo.n, Math.floor(w))), f = w - i, c = geo.cum[i] + (i < geo.n ? (geo.cum[i + 1] - geo.cum[i]) * f : 0); return c / geo.tot * geo.SPAN / (Math.PI * 2); };
+  const setDay = w => { dayT = w; if (dayF > 1e8) dayF = geo ? geo.n : w; }, setCast = t => { castT = t; };
   function resize() { const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max((H / 2 + .9) / th, (W / 2 + .9) / th / camera.aspect); camera.position.set(0, d * .985, d * .17); camera.lookAt(0, 0, .2); }
+    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max((H / 2 + .9) / th, (W / 2 + .9) / th / camera.aspect); camera.position.set(0, d * .985, d * .17); camera.lookAt(0, 0, .2); base.copy(camera.position); }
+  const base = new THREE.Vector3(), lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const tilt = (x, y) => { lean.tx = x; lean.ty = y; };   // -1..1 across the plate; the camera moves a little, so the raking light slides over the grooves
   new ResizeObserver(resize).observe(host);
   let raf = 0, lastF = 0; const t0 = performance.now(); 
   function frame(now) {
-    const dt = Math.min(.05, (now - (lastF || now)) / 1000); lastF = now; if (U_.uSweep.value < 1) U_.uSweep.value = Math.min(1, U_.uSweep.value + dt / 1.1);
+    const dt = Math.min(.05, (now - (lastF || now)) / 1000); lastF = now; const k = 1 - Math.exp(-dt * 10), dd = dayT - dayF; dayF += dd * k; U_.uDay.value = dayF >= geo?.n - .001 ? 2 : frac(dayF); U_.uHeat.value += (Math.min(1, Math.abs(dd) * 1.6) - U_.uHeat.value) * (1 - Math.exp(-dt * 8));
+    lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 5)); lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 5)); if (base.y) { camera.position.set(base.x + lean.x * base.y * .035, base.y, base.z + lean.y * base.y * .03); camera.lookAt(0, 0, .2); }
+    const cw = U_.uCast.value; for (let t = 0; t < 8; t++) cw[t] += ((castT < 0 || castT === t ? 1 : 0) - cw[t]) * (1 - Math.exp(-dt * (6 + t * 1.2)));
     const a = -2.6 + state.light * 2.2 + Math.sin((now - t0) / 7000) * .03;                  // the light swings across the plate; it stays low, raking
     key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = (2.6 + state.light) * state.power; scene.environmentIntensity = .35 * (.12 + .88 * state.power);
     renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);
@@ -164,5 +173,5 @@ export function createPrint(host) {
   const start = () => { if (!raf) raf = requestAnimationFrame(frame); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
   start();
   const once = () => { if (!raf) frame(performance.now()); };   // one frame while asleep, for the room's picture of the atlas
-  return { engrave, select, pick, state, resize, start, stop, once, el: renderer.domElement };
+  return { engrave, select, pick, state, resize, start, stop, once, setDay, setCast, tilt, hover, el: renderer.domElement };
 }

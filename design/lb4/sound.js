@@ -42,9 +42,9 @@ function body(t0, f, peak, dec, drop = .7) { const o = ctx.createOscillator(), g
 const jit = (v, r = .08) => v * (1 + (Math.random() * 2 - 1) * r);
 
 // knob detent: the ball drops into its notch and lifts out again, two contacts 9 ms apart; the notch sits a touch higher as the knob turns up
-export function tick(t = .5) {
+export function tick(t = .5, v = 1) {
   if (!ok() || !gate('tick', 26)) return; const t0 = ctx.currentTime, f = 2600 + t * 900;
-  click(t0, jit(f), 5, .13, .007); click(t0 + .009, jit(f * 1.35), 7, .045, .005); body(t0, jit(230 + t * 40, .04), .035, .018);
+  click(t0, jit(f), 5, .13 * v, .007); click(t0 + .009, jit(f * 1.35), 7, .045 * v, .005); body(t0, jit(230 + t * 40, .04), .035 * v, .018);
 }
 // a knob reaching its end stop: metal meets the stop, dull and short
 export function stop() {
@@ -96,6 +96,7 @@ export function mode(m = 'atlas', dir = 1) {
 }
 // the machine's own sound waits for the machine: it plays when the caller says that machine has started up on screen (the page rolls in, the reels spin up)
 let pend = null;
+export function prime(m) { pend = { m, tilt: 1, fast: false }; }   // a machine's own sound, with no latch (walking back up to the same machine)
 export function machine(m) {
   if (!ok() || !pend || pend.m !== m) return; const { tilt, fast } = pend; pend = null;
   play(take(m), { gain: .5 * db(rnd(-1.5, 1.5)) * (fast ? .45 : 1), rate: rnd(.96, 1.04) * tilt, offset: rnd(0, .012), dur: fast ? .22 : null, fade: fast ? .08 : .12 });
@@ -115,9 +116,9 @@ function ksBuffer(f) {
   for (let i = 0, p = 0; i < len; i++) { const nx = (p + 1) % n; d[i] = ring[p]; ring[p] = (ring[p] + ring[nx]) * .4985; p = nx; }
   return ks[f] = b;
 }
-export function pluck(c, tension = .5) {
+export function pluck(c, tension = .5, vol = 1) {
   if (!ok() || !gate('pluck', 60)) return; const s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-  s.buffer = ksBuffer(STRINGS[c % STRINGS.length]); s.playbackRate.value = .94 + tension * .12; lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = .32;
+  s.buffer = ksBuffer(STRINGS[c % STRINGS.length]); s.playbackRate.value = .94 + tension * .12; lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = .32 * vol;
   s.connect(lp); lp.connect(g); g.connect(bus); s.start();
 }
 // flatbed motor: runs while the table plays; pitch and sprocket chatter follow fps

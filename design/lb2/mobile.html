@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox LB–2 pocket</title>
+<meta name="claude:search" content="The phone version of Lightbox, a screenwriting instrument in aluminium. A pocket device with a small black display, a real-time 3D bound screenplay that grows with every page, large page and scene counts, a Courier screenplay page you can type on, element keys and mode keys with a signal light.">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"DM Mono";src:url(fonts/dm-mono.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url(fonts/courier-prime.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url(fonts/courier-prime-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--body:#E6E6E3;--hi:#F8F8F6;--lo:#C6C6C2;--rule:#D2D2CE;--key:#F1F1EE;--keyedge:#BDBDB8;--ink:#111214;--ink2:#56575A;--ink3:#7C7C79;--sig:#F0561F;--sigedge:#B83A0E;--screen:#0D0E10;
+  --serif:"Instrument Serif",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,monospace;--type:"Courier Prime","Courier New",monospace}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{background:var(--body);color:var(--ink);font:300 14px/1.45 var(--sans);overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 1px,transparent 1px 5px)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--sig);outline-offset:3px}
+.sm{font-size:11px;color:var(--ink3)}.sm b{font-weight:400;color:var(--ink2)}
+.led{width:6px;height:6px;border-radius:50%;background:var(--lo);display:inline-block;box-shadow:inset 0 1px 1px rgba(0,0,0,.2)}
+.led.on{background:var(--sig);box-shadow:0 0 6px var(--sig)}.led.ok{background:var(--ink2);box-shadow:none}
+.dev{height:100vh;max-width:480px;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:max(14px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+.hd{display:flex;justify-content:space-between;align-items:baseline}
+h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
+.screen{height:74px;border-radius:10px;background:var(--screen);position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 4px var(--lo),0 0 0 5px var(--hi);margin:0 5px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.view{display:none;min-height:0;padding-top:14px}.view.show{display:flex;flex-direction:column}
+/* atlas */
+.obj{position:relative;flex:1;min-height:200px;margin:0 -16px}
+.obj .gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 12px;box-shadow:inset 0 1px 0 var(--rule),inset 0 2px 0 var(--hi)}
+.nums b{display:block;font:400 52px/.95 var(--serif);letter-spacing:-1px}
+.nums b small{font-size:.45em;color:var(--ink3);letter-spacing:0}
+.next{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;margin-bottom:12px}
+.go{width:52px;height:52px;border-radius:8px;background:var(--sig);display:grid;place-items:center;box-shadow:0 2px 0 var(--sigedge),inset 0 1px 0 rgba(255,255,255,.25)}
+.go svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.6}
+.wk{height:52px;border-radius:8px;background:var(--key);box-shadow:0 2px 0 var(--keyedge),inset 0 1px 0 var(--hi);text-align:left;padding:0 14px;display:flex;flex-direction:column;justify-content:center}
+.wk b{font-weight:400;font-size:15px;color:var(--ink)}
+/* write */
+.sheet{flex:1;min-height:0;position:relative;margin:0 -4px}
+.page{position:absolute;inset:0;background:#FDFDFB;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.05),0 18px 34px -20px rgba(0,0,0,.4);padding:26px 22px 30px 30px;font:400 14px/1.5 var(--type);color:#141414;overflow:auto}
+.pn{position:absolute;right:16px;top:10px;font:13px var(--type);color:#555}
+#doc{outline:none;caret-color:var(--sig)}
+#doc p{margin:0 0 14px;min-height:1.5em;position:relative}
+#doc p.scene{font-weight:700;text-transform:uppercase}
+#doc p.char{margin:0 0 0 34%;text-transform:uppercase}
+#doc p.paren{margin:0 0 0 24%;color:#555}
+#doc p.dial{margin:0 0 14px 14%;max-width:74%}
+#doc p.trans{text-align:right;text-transform:uppercase}
+#doc p.rev::after{content:"*";position:absolute;right:-14px;top:0;font-weight:700}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:14px 0 10px}
+.k{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--ink2)}
+.k .cap{width:100%;aspect-ratio:1;max-width:54px;border-radius:8px;background:var(--key);position:relative;box-shadow:0 3px 0 var(--keyedge),inset 0 1px 0 var(--hi);transition:transform .06s,box-shadow .06s}
+.k .cap::after{content:"";position:absolute;left:50%;bottom:9px;width:12px;height:2px;margin-left:-6px;background:var(--ink3);border-radius:1px}
+.k.on .cap{background:var(--sig);transform:translateY(2px);box-shadow:0 1px 0 var(--sigedge)}.k.on .cap::after{background:#fff}.k.on{color:var(--ink)}
+/* mode strip */
+.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding-top:12px;box-shadow:inset 0 1px 0 var(--rule),inset 0 2px 0 var(--hi)}
+.mk{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--ink2)}
+.mk .cap{width:46px;height:46px;border-radius:8px;background:var(--key);position:relative;box-shadow:0 2px 0 var(--keyedge),inset 0 1px 0 var(--hi)}
+.mk .cap .led{position:absolute;left:7px;top:7px}
+.mk .cap svg{position:absolute;inset:0;margin:auto;width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.3}
+.mk.cur{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="dev">
+  <div>
+    <div class="hd sm"><span><b>lb–2</b> pocket</span><span><i class="led ok"></i> saved 14:32</span></div>
+    <h1>The Quiet Hour</h1>
+  </div>
+  <div class="screen"><canvas id="scr" aria-label="Display"></canvas></div>
+
+  <section class="view" id="atlas">
+    <div class="obj" id="obj"></div>
+    <div class="nums">
+      <div><b>38</b><span class="sm">pages · ≈ 38 min</span></div>
+      <div><b>14<small>/40</small></b><span class="sm">scenes</span></div>
+      <div><b>86<small>h</small></b><span class="sm">since 11 oct</span></div>
+    </div>
+    <div class="next">
+      <button class="go" data-go="write" aria-label="Continue writing scene 14"><svg viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button>
+      <button class="wk" data-go="write"><span class="sm">continue</span><b>sc. 14 · archive, night</b></button>
+    </div>
+  </section>
+
+  <section class="view" id="write">
+    <div class="sheet"><div class="page"><span class="pn">38.</span>
+      <div id="doc" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Screenplay page">
+        <p class="scene">14 &nbsp;INT. ARCHIVE – NIGHT</p>
+        <p class="action">Rows of grey boxes run further than the building should allow. One lamp. MIRA (30s) pulls a folder marked 1987 and freezes.</p>
+        <p class="action rev">Inside: a page of notes. Her handwriting.</p>
+        <p class="char">MIRA</p>
+        <p class="paren">(under her breath)</p>
+        <p class="dial">That's my writing.</p>
+        <p class="action" id="start">The lamp flickers.</p>
+      </div>
+    </div></div>
+    <div class="keys" id="keys" role="toolbar" aria-label="Screenplay element"></div>
+  </section>
+
+  <nav class="modes" id="modes" aria-label="Modes"></nav>
+</div>
+
+<script type="module">
+import { createScript } from './script3d.js';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let S = null;
+try { await document.fonts.load('700 38px "Courier Prime"'); await document.fonts.load('34px "Courier Prime"'); S = createScript(); S.setTitle('The Quiet Hour', ['Third draft, blue revision', '2 January 2027']);
+  const c = Array(38).fill('white'); for (let p = 8; p < 14; p++) c[p] = 'blue'; for (let p = 19; p < 22; p++) c[p] = 'pink';
+  S.setPages(38, c); S.setMarker(38); S.state.mode = 'pocket'; S.state.light = .4; $('#obj').append(S.el);
+} catch (e) { console.warn(e); }
+const fit = () => { if (!S) return; const r = $('#obj').getBoundingClientRect(); if (r.width) S.resize(r.width, r.height); };
+new ResizeObserver(fit).observe($('#obj'));
+
+const MODES = [['atlas', 'M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z'], ['develop', 'M9 2v14M2 9h14M4.5 4.5l9 9M13.5 4.5l-9 9'], ['write', 'M3 15l1-4 8-8 3 3-8 8zM11 4l3 3'], ['visuals', 'M2 4h14v10H2zM2 11l4-3 4 3 3-2 3 2'], ['kit', 'M3 6h12v9H3zM6 6V3h6v3']];
+$('#modes').innerHTML = MODES.map(([m, d]) => `<div class="mk" data-m="${m}"><button class="cap" aria-label="${m}"><i class="led"></i><svg viewBox="0 0 18 18"><path d="${d}"/></svg></button>${m}</div>`).join('');
+let mode = 'atlas';
+function setMode(m) { mode = m === 'write' ? 'write' : 'atlas';
+  $$('.mk').forEach(k => { const on = k.dataset.m === m || (k.dataset.m === 'atlas' && mode === 'atlas' && m !== 'develop' && m !== 'visuals' && m !== 'kit'); k.classList.toggle('cur', k.dataset.m === m); k.querySelector('.led').classList.toggle('on', k.dataset.m === m); });
+  $$('.view').forEach(v => v.classList.toggle('show', v.id === mode));
+  if (S) { mode === 'atlas' ? (S.start(), setTimeout(fit)) : S.stop(); }
+  drawScreen(); }
+$$('.mk button').forEach(b => b.addEventListener('click', () => setMode(b.parentNode.dataset.m)));
+$$('[data-go]').forEach(b => b.addEventListener('click', () => setMode('write')));
+
+const EL = [['scene', 'scene'], ['action', 'action'], ['char', 'char.'], ['dial', 'dialog'], ['paren', 'paren'], ['trans', 'trans.']];
+$('#keys').innerHTML = EL.map(e => `<div class="k" data-el="${e[0]}"><button class="cap" aria-label="${e[1]}"></button>${e[1]}</div>`).join('');
+const doc = $('#doc'); let cur = null;
+function curP() { const s = getSelection(); if (!s.rangeCount) return null; let n = s.anchorNode; while (n && n !== doc) { if (n.nodeName === 'P' && n.parentNode === doc) return n; n = n.parentNode; } return null; }
+function mark() { const p = curP(); if (p) cur = p; const el = cur ? EL.find(e => cur.classList.contains(e[0])) : null; $$('.k').forEach(k => k.classList.toggle('on', !!el && k.dataset.el === el[0])); drawScreen(); }
+$$('.k .cap').forEach(c => c.addEventListener('mousedown', e => { e.preventDefault(); if (!cur) return; EL.forEach(x => cur.classList.remove(x[0])); cur.classList.add(c.parentNode.dataset.el); mark(); }));
+document.addEventListener('selectionchange', () => { if (document.activeElement === doc) mark(); });
+const NEXT = { scene: 'action', action: 'action', char: 'dial', paren: 'dial', dial: 'action', trans: 'scene' };
+doc.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && cur) { e.preventDefault(); const c = EL.find(x => cur.classList.contains(x[0])); const p = document.createElement('p'); p.className = NEXT[c ? c[0] : 'action']; p.appendChild(document.createElement('br')); cur.after(p); const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); mark(); } });
+
+const scr = $('#scr'), sx = scr.getContext('2d');
+const ALL = Array.from({ length: 40 }, (_, i) => .7 + ((i * 37) % 17) / 14);
+function drawScreen() { const r = scr.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); if (!r.width) return;
+  scr.width = r.width * dpr; scr.height = r.height * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height, si = '#ECEBE6', sd = '#5B5A56', sig = '#F0561F', dim = 'rgba(255,255,255,.08)';
+  sx.clearRect(0, 0, W, H); sx.font = '400 12px "DM Mono"';
+  const el = cur ? (EL.find(e => cur.classList.contains(e[0])) || [''])[0] : '';
+  sx.fillStyle = sig; sx.fillText('sc 14', 14, 22); sx.fillStyle = si; sx.fillText('archive – night', 58, 22);
+  sx.textAlign = 'right'; sx.font = '400 20px "DM Mono"'; sx.fillText(mode === 'write' ? '38.' : '86:20', W - 14, 27);
+  sx.font = '400 10px "DM Mono"'; sx.fillStyle = sd; sx.fillText(mode === 'write' ? (el || 'page') : 'hours', W - 14, 41); sx.textAlign = 'left';
+  const cw = (W - 120) / 40;
+  ALL.forEach((len, i) => { const n = Math.round(len * 2.4); for (let k = 0; k < 6; k++) { sx.fillStyle = k < n ? (i === 13 ? sig : i < 13 ? si : sd) : dim; sx.fillRect(14 + i * cw, H - 14 - k * 4 - 3, 2.6, 2.6); } });
+}
+await Promise.all(['400 12px "DM Mono"', '40px "Instrument Serif"'].map(f => document.fonts.load(f)));
+setMode(location.hash === '#write' ? 'write' : 'atlas');
+new ResizeObserver(drawScreen).observe(scr);
+</script>
+</body>
+</html>

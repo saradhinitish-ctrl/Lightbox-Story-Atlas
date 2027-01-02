@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightbox LB–3 study: the board</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(../lb2/fonts/instrument-serif.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";src:url(../lb2/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000}
+@font-face{font-family:"DM Mono";src:url(../lb2/fonts/dm-mono.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";src:url(../lb2/fonts/courier-prime.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";src:url(../lb2/fonts/courier-prime-700.woff2) format("woff2");font-weight:700}
+:root{--wall:#2B2D30;--card:#F4F4F1;--blue:#CAD8E8;--pink:#EDCFD6;--ink:#121315;--sig:#F0561F;--alu:#D9DAD7;--serif:"Instrument Serif",serif;--sans:"DM Sans",sans-serif;--mono:"DM Mono",monospace;--type:"Courier Prime",monospace}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1E1F21;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+/* the room: one wall, lit from a lamp above left. Nothing floats; everything is pinned, painted or screwed on */
+.room{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) 148px}
+.wall{position:relative;overflow:hidden;background:var(--wall)}
+.wall::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 90% at 22% -10%,rgba(255,244,228,.16),transparent 55%),radial-gradient(80% 70% at 100% 110%,rgba(0,0,0,.35),transparent 60%)}
+.wall::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* painted on the wall, by hand, once: title and act numerals */
+.grease{position:absolute;inset:0;z-index:2;pointer-events:none;width:100%;height:100%;overflow:visible}
+.grease path{fill:none;stroke:#EDECE6;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.grease text{fill:#EDECE6;font:400 22px var(--serif);opacity:.9}
+.paint{position:absolute;z-index:1;color:#E9E8E3;font-family:var(--serif);font-weight:400;line-height:.85;opacity:.92}
+.title{left:44px;top:34px;font-size:84px;letter-spacing:-1.5px}
+.sub{position:absolute;z-index:1;left:48px;top:122px;font:400 13px var(--mono);color:#8E8F8C}
+.sub b{color:#E9E8E3;font-weight:400}
+
+.board{position:absolute;z-index:2;left:44px;right:44px;top:176px;bottom:30px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 30px}
+.act{position:relative;display:flex;flex-direction:column}
+.act h2{font:400 58px/.8 var(--serif);color:#E9E8E3;margin:0 0 18px;display:flex;align-items:baseline;gap:12px;opacity:.9}
+.act h2 small{font:400 12px var(--mono);color:#8E8F8C;letter-spacing:0}
+.cards{position:relative;flex:1}
+.cards .c{position:absolute;width:calc(50% - 6px)}
+
+/* an index card: 3×5, ruled, typed; a magnet holds it */
+.c{position:relative;aspect-ratio:5/3;background:var(--card);border-radius:1.5px;padding:9px 10px 7px 11px;color:var(--ink);
+  box-shadow:0 1px 0 rgba(0,0,0,.25),0 6px 12px -6px rgba(0,0,0,.55),0 14px 26px -18px rgba(0,0,0,.6);
+  background-image:linear-gradient(transparent 21px,rgba(196,80,70,.35) 21px,rgba(196,80,70,.35) 22px,transparent 22px),repeating-linear-gradient(transparent 0 30px,rgba(80,120,170,.16) 30px 31px);background-size:100% 100%,100% 11.2px;background-position:0 0,0 4px;
+  transition:transform .25s}
+.c.blue{background-color:var(--blue)}.c.pink{background-color:var(--pink)}
+.c .n{font:700 12px/14px var(--type);display:grid;grid-template-columns:22px minmax(0,1fr);white-space:nowrap}
+.c .n i{font-style:normal;font-weight:400;color:#55554f;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;font-size:10.5px}
+.c .b{font:400 11.5px/13.4px var(--type);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.c .mg{position:absolute;top:-6px;left:50%;width:13px;height:13px;border-radius:50%;transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 30%,#fafafa,#b9bab6 60%,#8d8e8a);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.c.here .mg{background:radial-gradient(circle at 35% 30%,#ffb48f,var(--sig) 55%,#a83a10)}
+.c.here{outline:2px solid var(--sig);outline-offset:3px;z-index:50!important}
+/* pencil: the outline cards before a scene is written */
+.c.pen{background-color:#EDEDEA}
+.c.pen .n,.c.pen .b{font-family:var(--type);color:#6f6f6b;font-weight:400}
+/* the slot: a scene the structure says exists, not yet carded */
+.c.slot{background:none;box-shadow:none;border:1px dashed rgba(233,232,227,.14);z-index:0!important}
+.c.slot .n{color:rgba(233,232,227,.3);font-weight:400}
+.c .mark{position:absolute;right:8px;bottom:5px;font:700 10px var(--mono);color:var(--sig)}
+.c .strike{position:absolute;left:8px;right:10px;top:54%;height:1.5px;background:#1b1b1b;transform:rotate(-4deg);opacity:.7}
+
+/* the instrument: the one machine in the room, a rail under the board */
+.rail{position:relative;z-index:4;background:linear-gradient(#E4E5E2,#CFD0CC);box-shadow:0 -1px 0 #F6F6F4 inset,0 -18px 40px rgba(0,0,0,.45);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:34px;padding:0 40px;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 1px,transparent 1px 3px),linear-gradient(#E4E5E2,#CFD0CC)}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f2,#9c9d99);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.screw::after{content:"";position:absolute;left:1.5px;right:1.5px;top:4px;height:1px;background:rgba(0,0,0,.45);transform:rotate(35deg)}
+.disp{width:520px;height:104px;background:#0C0D0F;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 3px #BFC0BC,0 1px 0 4px #F3F3F1;padding:13px 16px;color:#ECEBE6;font:400 13px var(--mono);display:grid;grid-template-rows:auto 1fr auto}
+.disp .l1{display:flex;justify-content:space-between}.disp .l1 em{font-style:normal;color:var(--sig)}
+.disp .bars{display:flex;align-items:flex-end;gap:2px;padding:6px 0 4px}
+.disp .bars i{width:5px;background:#ECEBE6;opacity:.9}.disp .bars i.o{background:var(--sig);opacity:1}.disp .bars i.d{opacity:.14}
+.disp .l3{font-size:10.5px;color:#6b6b67;display:flex;gap:18px}
+.dial{display:flex;flex-direction:column;align-items:center;gap:6px;font:400 11px var(--sans);color:#3d3e40}
+.dial .kn{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fbfbfa,#d4d5d1 60%,#b3b4b0);box-shadow:0 3px 0 #a8a9a5,0 8px 14px -6px rgba(0,0,0,.45),inset 0 1px 0 #fff;position:relative}
+.dial .kn::after{content:"";position:absolute;left:50%;top:6px;width:2px;height:15px;margin-left:-1px;background:#1b1b1d;border-radius:1px}
+.dial .kn.sig{background:radial-gradient(circle at 40% 30%,#ffa57a,var(--sig) 60%,#c2410f);box-shadow:0 3px 0 #a83a10,0 8px 14px -6px rgba(0,0,0,.45)}
+.dial .kn.sig::after{background:#fff}
+.dial b{font:400 12px var(--mono);color:#121315}
+.dials{display:flex;gap:26px;justify-content:center}
+.keys{display:flex;gap:10px}
+.key{display:flex;flex-direction:column;align-items:center;gap:7px;font:400 11px var(--sans);color:#3d3e40}
+.key span{width:50px;height:50px;border-radius:7px;background:linear-gradient(#F6F6F4,#E6E7E4);box-shadow:0 3px 0 #ABACA8,inset 0 1px 0 #fff;display:grid;place-items:center;font:400 18px var(--serif);color:#121315;position:relative}
+.key.on span{background:linear-gradient(#ff7a45,var(--sig));color:#fff;box-shadow:0 3px 0 #a83a10}
+.engr{font:500 9px var(--mono);letter-spacing:1.5px;color:#7b7c79;text-transform:uppercase;position:absolute;left:40px;top:10px}
+</style>
+</head>
+<body>
+<div class="room">
+  <main class="wall" aria-label="The board">
+    <h1 class="paint title">The Quiet Hour</h1>
+    <p class="sub">third draft · <b id="subDay">2 jan 2027</b> · <b id="subN">14 of 40</b> scenes carded · <b>86 h</b> in this room</p>
+    <div class="board" id="board"></div>
+    <svg class="grease" id="grease" aria-hidden="true"></svg>
+  </main>
+  <footer class="rail">
+    <i class="screw" style="left:14px;top:14px"></i><i class="screw" style="right:14px;top:14px"></i><i class="screw" style="left:14px;bottom:14px"></i><i class="screw" style="right:14px;bottom:14px"></i>
+    <div class="disp"><div class="l1"><span><em>sc 14</em>&nbsp; int. archive – night</span><span>2 5/8 pp</span></div><div class="bars" id="bars"></div><div class="l3"><span>● day 84</span><span>● 38 pp</span><span>● act IIa, midpoint at 19</span></div></div>
+    <div class="dials">
+      <div class="dial"><div class="kn" style="transform:rotate(128deg)"></div>day<b id="dayV">today</b></div>
+      <div class="dial"><div class="kn" style="transform:rotate(-40deg)"></div>lamp<b>dusk</b></div>
+      <div class="dial"><div class="kn sig" style="transform:rotate(40deg)"></div>scene<b>14</b></div>
+    </div>
+    <div class="keys">
+      <div class="key on"><span>B</span>board</div><div class="key"><span>D</span>desk</div><div class="key"><span>S</span>shelf</div><div class="key"><span>W</span>wall</div>
+    </div>
+    <div></div>
+  </footer>
+</div>
+<script>
+const SC = [
+['records office – day','Mira files a folder without reading it. Then reads it.'],['river steps – dusk','Rao watches the water. Coat buttoned wrong.'],["mira's flat – night",'Kettle on, not switched on. The folder in her lap.'],['canteen – night','The archivist eats alone. Date order, always.'],
+['police store – day','A stamp: RECEIVED, 1987. Her initials under it.'],['archive b2 – night','A corridor that should not be this long.'],['rooftop – dawn','Mira and Rao. He almost tells her.'],['index room – night','No names anywhere. Only dates.'],
+["rao's car – night",'Headlights sweep the wall and are gone.'],['loading bay – night','A box with no label. Her size of hand.'],['archive b3 – night','The voice, for the first time. Off screen.'],['stairwell – night','She counts floors. One too many.'],
+["mira's flat – day",'She writes a page. Compares the loops on the y.'],['archive – night','1987 folder. Her handwriting. "That\'s my writing."'],
+['loading bay – night','Rao follows her in.'],['river steps – day','What the river keeps.'],['index room – night','The Archivist knew.'],["rao's car – night",'He drives her to the wrong address.'],['archive b3 – night','She files herself, by date.'],["mira's flat – night",'The kettle, switched on.'],
+['records office – day','Everyone is kind. Too kind.'],['police store – day','The stamp again, today\'s date.'],['rooftop – night','Rao says it.'],['archive – night','She reads ahead in her own hand.'],['stairwell – night','The extra floor is gone.'],['river steps – dawn','?'],
+];
+const REV = { 9: 'blue', 10: 'blue', 11: 'blue', 12: 'blue', 20: 'pink' }, MARK = { 6: 'bored', 17: '?', 23: 'rewrite' }, STRIKE = [8];
+const ACTS = [['I', 'setup', 9], ['IIa', 'into the archive', 12], ['IIb', 'her own hand', 11], ['III', 'the quiet hour', 8]];
+function render(day) {
+  const written = Math.max(0, Math.min(14, Math.round(day / 84 * 14))), pencilled = Math.max(0, Math.round(Math.min(26, 4 + day / 84 * 22)));
+  let n = 0;
+  // cards are pinned by hand: a crowded act overlaps its cards, rows drift a few pixels, nothing is on a perfect grid
+  const H = document.querySelector('.board').clientHeight - 76, rnd = k => (Math.sin(k * 91.7) * 43758.5) % 1;
+  document.getElementById('board').innerHTML = ACTS.map(([r, name, cnt]) => `<section class="act"><h2>${r}<small>${name}</small></h2><div class="cards">` +
+    Array.from({ length: cnt }, (_, j) => { n++;
+      const rows = Math.ceil(cnt / 2), ch = 92, step = Math.min(ch + 10, (H - ch) / Math.max(1, rows - 1)), col = j % 2, row = j >> 1;
+      const pos = `style="top:${Math.round(row * step + rnd(n) * 5)}px;left:${col ? 'calc(50% + ' + (6 + Math.round(rnd(n + 3) * 4)) + 'px)' : Math.round(rnd(n + 7) * 4) + 'px'};z-index:${row}"`;
+      const s = SC[n - 1];
+      if (n <= written) return `<div class="c ${REV[n] || ''} ${n === written ? 'here' : ''}" ${pos} data-n="${n}"><i class="mg"></i><div class="n">${n}<i>${s[0]}</i></div><div class="b">${s[1]}</div>${MARK[n] ? `<span class="mark">${MARK[n]}</span>` : ''}${STRIKE.includes(n) ? '<i class="strike"></i>' : ''}</div>`;
+      if (n <= pencilled && s) return `<div class="c pen" ${pos} data-n="${n}"><i class="mg"></i><div class="n">${n}<i>${s[0]}</i></div><div class="b">${s[1]}</div></div>`;
+      return `<div class="c slot" ${pos} data-n="${n}"><div class="n">${n}</div></div>`;
+    }).join('') + '</div></section>').join('');
+  drawGrease(written);
+  document.getElementById('subN').textContent = written + ' of 40';
+  const d = new Date(2026, 9, 11); d.setDate(d.getDate() + day);
+  document.getElementById('subDay').textContent = d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' }).toLowerCase() + ' ' + d.getFullYear();
+  document.getElementById('bars').innerHTML = Array.from({ length: 40 }, (_, i) => `<i class="${i + 1 === written ? 'o' : i + 1 > written ? 'd' : ''}" style="height:${10 + ((i * 37) % 17) * 2.4}px"></i>`).join('');
+}
+// grease pencil on the wall: a wobbling hand line, never a perfect curve
+function hand(pts, seed) { let d = 'M' + pts[0].join(' '); for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2 + Math.sin(seed + i) * 6, my = (y0 + y1) / 2 + Math.cos(seed * 2 + i) * 6; d += ` Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1} ${y1}`; } return d; }
+function drawGrease(written) {
+  const g = document.getElementById('grease'), w = document.querySelector('.wall').getBoundingClientRect(), box = n => { const e = document.querySelector(`.c[data-n="${n}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left - w.left, y: r.top - w.top, w: r.width, h: r.height }; };
+  let out = '';
+  const m = box(19);                                                     // the midpoint, ringed and named
+  if (m) { const cx = m.x + m.w / 2, cy = m.y + m.h / 2, rx = m.w / 2 + 14, ry = m.h / 2 + 12; const pts = []; for (let a = -.3; a < Math.PI * 2 + .35; a += .35) pts.push([+(cx + Math.cos(a) * rx * (1 + .03 * Math.sin(a * 3))).toFixed(1), +(cy + Math.sin(a) * ry).toFixed(1)]); out += `<path d="${hand(pts, 3)}"/>`; out += `<text x="${m.x + m.w + 22}" y="${m.y - 4}">midpoint</text><path d="${hand([[m.x + m.w + 20, m.y + 2], [m.x + m.w + 6, m.y + 14]], 1)}"/>`; }
+  const a = box(6), b = box(17);                                         // a move the writer is considering
+  if (a && b && written > 6) { out += `<path d="${hand([[a.x + a.w, a.y + a.h * .5], [a.x + a.w + 40, a.y + a.h * .2], [b.x - 10, b.y + b.h * .3]], 5)}"/><path d="${hand([[b.x - 22, b.y + b.h * .3 - 9], [b.x - 8, b.y + b.h * .3], [b.x - 20, b.y + b.h * .3 + 10]], 2)}"/><text x="${a.x + a.w + 36}" y="${a.y - 6}">move?</text>`; }
+  g.innerHTML = out;
+}
+const q = new URLSearchParams(location.search); render(+(q.get('day') ?? 83));
+</script>
+</body>
+</html>

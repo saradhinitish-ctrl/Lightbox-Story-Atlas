@@ -76,6 +76,7 @@ h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
 
   <section class="view" id="atlas">
     <div class="obj" id="obj"></div>
+    <p class="sm" style="text-align:center;margin:-6px 0 8px">tap the script to open it where you stopped</p>
     <div class="nums">
       <div><b>38</b><span class="sm">pages · ≈ 38 min</span></div>
       <div><b>14<small>/40</small></b><span class="sm">scenes</span></div>
@@ -107,14 +108,16 @@ h1{font:400 30px/1 var(--serif);letter-spacing:-.3px;margin:4px 0 10px}
 
 <script type="module">
 import { createScript } from './script3d.js';
+import { contentFor } from './sample-script.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = null;
-try { await document.fonts.load('700 38px "Courier Prime"'); await document.fonts.load('34px "Courier Prime"'); S = createScript(); S.setTitle('The Quiet Hour', ['Third draft, blue revision', '2 January 2027']);
+try { await document.fonts.load('700 38px "Courier Prime"'); await document.fonts.load('34px "Courier Prime"'); S = createScript(); S.setTitle('The Quiet Hour', ['Third draft, blue revision', '2 January 2027']); S.setContent(contentFor);
   const c = Array(38).fill('white'); for (let p = 8; p < 14; p++) c[p] = 'blue'; for (let p = 19; p < 22; p++) c[p] = 'pink';
   S.setPages(38, c); S.setMarker(38); S.state.mode = 'pocket'; S.state.light = .4; $('#obj').append(S.el);
 } catch (e) { console.warn(e); }
 const fit = () => { if (!S) return; const r = $('#obj').getBoundingClientRect(); if (r.width) S.resize(r.width, r.height); };
 new ResizeObserver(fit).observe($('#obj'));
+$('#obj').addEventListener('click', () => { if (S) { S.openAt(S.isOpen() ? 1 : 38); drawScreen(); } });
 
 const MODES = [['atlas', 'M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z'], ['develop', 'M9 2v14M2 9h14M4.5 4.5l9 9M13.5 4.5l-9 9'], ['write', 'M3 15l1-4 8-8 3 3-8 8zM11 4l3 3'], ['visuals', 'M2 4h14v10H2zM2 11l4-3 4 3 3-2 3 2'], ['kit', 'M3 6h12v9H3zM6 6V3h6v3']];
 $('#modes').innerHTML = MODES.map(([m, d]) => `<div class="mk" data-m="${m}"><button class="cap" aria-label="${m}"><i class="led"></i><svg viewBox="0 0 18 18"><path d="${d}"/></svg></button>${m}</div>`).join('');

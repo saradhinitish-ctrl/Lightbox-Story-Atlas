@@ -1015,13 +1015,16 @@ function intro(pw) {
   const sr = cv.getBoundingClientRect(), tiles = roomLayout().map(T => ({ x: sr.left + T.x, y: sr.top + T.y, w: T.w, h: T.h })), here = MODES.findIndex(m => m.id === mode);
   const L = vw * .14, R = vw * .86, ly = d0[1] + 46, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
   const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L), hereX = tx(CUR);
-  let T = 0, last = performance.now(), ticked = -1, landed = false, folded = false, entered = false, done = false;
+  // the beats, paced: each part gets time to land before the next one starts (real seconds → the sequence's own clock)
+  const BEATS = [[0, 0], [.8, .42], [2.0, 1.04], [3.0, 1.3], [4.1, 2.0], [4.6, 2.4]];
+  const clock = r => { for (let i = 1; i < BEATS.length; i++) if (r <= BEATS[i][0]) { const [r0, t0] = BEATS[i - 1], [r1, t1] = BEATS[i]; return t0 + (r - r0) / (r1 - r0) * (t1 - t0); } return 9; };
+  let Rt = 0, T = 0, last = performance.now(), ticked = -1, landed = false, folded = false, entered = false, done = false;
   const cl = v => Math.max(0, Math.min(1, v)), eo = v => 1 - Math.pow(1 - cl(v), 3), eio = v => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
-  const skip = () => { if (T < 1.9) speed = 7; };
+  const skip = () => { if (T < 1.9) speed = 6; };
   addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
-  if (still) T = 1.99;
+  if (still) Rt = 4.08;
   SFX.tap(.3);
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt * speed; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; Rt += dt * speed; T = clock(Rt); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
     // the dark, with the machines showing through wherever the fold has drawn them
     const open = tiles.map((t, i) => eio((T - 1.5 - i * .035) / .42)), veil = 1 - eo((T - 1.95) / .25);
     x.fillStyle = `rgba(10,10,11,${veil.toFixed(3)})`; x.beginPath(); x.rect(0, 0, vw, vh); tiles.forEach((t, i) => { if (open[i] > 0) x.rect(t.x + t.w, t.y, -t.w, t.h * open[i]); }); x.fill('evenodd');
@@ -1052,7 +1055,7 @@ function intro(pw) {
       if (T > .42 && T < .75) { const k = (T - .42) / .33; x.strokeStyle = `rgba(240,86,31,${(1 - k).toFixed(3)})`; x.beginPath(); x.arc(mx, my, rd + k * 40, 0, 7); x.stroke(); } }   // the strike rings out once
     if (!folded && T >= 1.3) { folded = true; SFX.room(1); }
     // 4. walk up to the machine; the rest of the instrument comes up around it
-    if (!entered && T >= 1.98) { entered = true; ip = 0; SFX.prime(mode); go(mode); document.body.classList.remove('booting'); }
+    if (!entered && T >= 1.98) { entered = true; ip = 0; SFX.prime(mode); go(mode); CAM.dur = speed > 2 ? .85 : 1.35; document.body.classList.remove('booting'); }
     if (!done && T >= 2.4) { done = true; removeEventListener('pointerdown', skip, true); removeEventListener('keydown', skip, true); pw.remove(); setTimeout(() => SUP.hi(), 700); return; }
     requestAnimationFrame(frame); }
   requestAnimationFrame(frame); }

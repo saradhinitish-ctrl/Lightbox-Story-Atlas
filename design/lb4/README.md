@@ -108,3 +108,5 @@ The sequence, after the click that turns it on (the click is also what lets the 
 5. **2.0–2.9 s.** The camera walks up to that machine, and the header and dials come up around it.
 
 Any click or key fast-forwards it. Repeat visits play it about 30% faster. With reduced motion set, it goes straight in.
+
+**Paced (round 7b).** The first cut felt rushed, so the beats are stretched to about 4.5 s: the strike 0.8 s, the line running out 1.2 s, a held breath on the finished line with its caption 1 s, the fold 1.1 s, and a slower walk-in (1.35 s). The sequence's own clock is remapped, so the choreography is the same.

@@ -315,6 +315,12 @@ const HINTS = {
 };
 const SK = { atlas: 0, develop: 1, visuals: 0, sequence: 0, breakdown: 0 };
 let CUR = WRITTEN - 1, curF = CUR;
+// marks fade, scene by scene, on the reel, the tape and the print; nothing lights in one frame
+const MA = new Float32Array(N); let MO = 0, lastMk = -1;
+function stepMarks(dt) { const mk = K.atlas[1], k = 1 - Math.exp(-dt * 7); let moving = Math.abs((mk ? 1 : 0) - MO) > .002; MO += ((mk ? 1 : 0) - MO) * k;
+  if (mk) for (let i = 0; i < WRITTEN; i++) { const t = markOf(i, mk) ? 1 : 0, d = t - MA[i]; if (Math.abs(d) > .002) { moving = true; MA[i] += d * k; } else MA[i] = t; }
+  return moving; }
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(j => parseInt(h.substr(j, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, j) => Math.round(v + (B[j] - v) * t).toString(16).padStart(2, '0')).join(''); };
 function set(k, v) { const [a, b] = RANGE[mode][k], raw = +v; v = Math.max(a, Math.min(b, +raw.toFixed(3)));
   if (v === K[mode][k]) { if (raw !== v) SFX.stop(); return; }
   const old = K[mode][k]; K[mode][k] = v; if (k === SK[mode]) { CUR = v; readT = 0; }
@@ -364,7 +370,7 @@ function atlasDraw() {
   const pack = (p, r) => { const gr = g.createRadialGradient(p.x, p.y, hub, p.x, p.y, r); gr.addColorStop(0, '#0d0d0f'); gr.addColorStop(1, '#19191c'); circ(p.x, p.y, r, null, 0, gr); };
   pack(L, rad(wr / tot)); pack(Rr, rad(Math.max(.02, (tot - wr) / tot)));
   let acc = 0;
-  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot); const mk = K.atlas[1], hi = mk && markOf(i, mk); circ(L.x, L.y, r, i === cur ? C.sig : hi ? '#F2F2EE' : mk ? '#3e3e42' : '#7d7d80', i === cur ? 1.8 : hi ? 1.3 : .6); }
+  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot), m = MA[i] * MO; circ(L.x, L.y, r, i === cur ? C.sig : mixHex('#7d7d80', mixHex('#3e3e42', '#F2F2EE', MA[i]), MO), i === cur ? 1.8 : .6 + .7 * m); }
   for (let i = N - 1, a2 = 0; i >= WRITTEN; i--) { a2 += S[i].len; circ(Rr.x, Rr.y, rad(a2 / tot), '#3a3a3e', .6); }
   // then the flange over it: an aluminium disc with three windows; the pack reads clearly only through the windows
   [[L, 1], [Rr, -1]].forEach(([p, dir]) => {
@@ -391,7 +397,7 @@ function atlasDraw() {
   for (let i = 0; i < N; i++) { const x0 = xs(pages(i) * 8), x1 = xs(pages(i) * 8 + S[i].len); if (x1 < 0 || x0 > w) continue;
     const on = i === cur, wrt = i < WRITTEN; ln(x0, ty - 7, x0, ty + 7, wrt ? C.line : C.mid, 1); hit(Math.max(x0, G1.x + 12), ty - 22, Math.min(x1, G2.x - 12) - Math.max(x0, G1.x + 12), 36, selScene(i));
     if (wrt) for (let x = x0 + 3; x < x1 - 2; x += 2.6) ln(x, ty - 2, x, ty + 2, on ? C.sig : '#67676b', 1);
-    if (wrt && K.atlas[1] && markOf(i, K.atlas[1])) { g.fillStyle = C.line; g.fillRect(x0 + 2, ty + 5, x1 - x0 - 4, 2); }
+    if (wrt && MA[i] * MO > .01) { g.globalAlpha = MA[i] * MO; g.fillStyle = C.line; const ww = (x1 - x0 - 4) * Math.min(1, MA[i] * 1.4); g.fillRect(x0 + 2 + (x1 - x0 - 4 - ww) / 2, ty + 5, ww, 2); g.globalAlpha = 1; }
     if (x1 - x0 > 16 || on) txt(String(i + 1), x0 + 3, ty - 10, { f: '400 9px "DM Mono"', c: on ? C.sig : (wrt ? C.dim : C.mid) }); }
   g.restore();
   // the head
@@ -965,7 +971,7 @@ let engraveT = 0;
 function onKnob(k, old) {
   if (mode === 'atlas' && P) { if (k === 1) lastSel = -1;
     if (k === 2) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 150); }
-    if (k === 3) engrave(); }
+    if (k === 3) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 120); } }
   if (mode === 'develop' && k === 0) { pluck = 0; SFX.pluck(K.develop[0], .55); }
   if (mode === 'develop' && k === 2 && K.develop[2]) SFX.pluck(K.develop[2] - 1, .55);
   if (mode === 'sequence' && (k === 1 || k === 2)) SFX.motorRun(K.sequence[1] ? 14 + K.sequence[2] * 6 : 0);
@@ -1040,7 +1046,8 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
       if (CUR < WRITTEN - 1) { K.sequence[0] = ++CUR; SFX.tick(.3); } else { K.sequence[1] = 0; SFX.motorRun(0); } paintKnobs(); } }
   spin += dt * (mode === 'sequence' ? (K.sequence[1] ? .4 + K.sequence[2] * .5 : .04) : .05 * power) + (curF - prevF) * .9 + dt * 9 * Math.pow(1 - ip, 2) * (mode === 'atlas' || mode === 'sequence' ? 1 : 0);   // reels spin up on entry
   if (P) P.state.power = power * (mode === 'atlas' ? .15 + .85 * ipAt(.15, 1) : 1);   // the plate's light comes up
-  if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF, K.atlas[1] ? S.slice(0, WRITTEN).map((_, i) => i).filter(i => markOf(i, K.atlas[1])) : []); lastSel = curF; }
+  const mMoving = stepMarks(dt);
+  if (mode === 'atlas' && P && (Math.abs(curF - lastSel) > .001 || mMoving)) { const ms = []; for (let i = 0; i < WRITTEN; i++) if (MA[i] * MO > .01) ms.push([i, MA[i] * MO]); P.select(curF, ms); lastSel = curF; }
   HITS = []; g.clearRect(0, 0, W, H);
   stepRoom(dt);
   if (mode !== 'write' && !inRoom && CAM.e > .2) SFX.machine(mode);   // the same moment its entrance starts

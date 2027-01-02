@@ -81,3 +81,7 @@ What changed:
 - **Lessons.** Each step asks you to do one real thing on the real machine, such as turning ① or clicking a spoke. It waits with "your turn", ticks ✓ when you do it, and moves on. "Show me" does it for you, and "skip" moves on. When you finish, it suggests the next machine, and finished lessons are remembered.
 - **Card movement fixed.** The card is placed from the target, not from the moving frame, and follows on a spring, where two easings used to fight. It never sits on top of what it points at. One step can frame two things at once, such as a dial and the part it moves.
 - **Machined dials.** Each dial has a knurled skirt, a brushed cap lit from above, and a shadow. The rail is a dark brushed panel.
+
+## Round 5b: the print changes smoothly
+- **③ day and ④ cast re-engrave the plate with a graver sweep.** The plate holds two engravings, the old one and the new one. A shader shows the old one, and a hot orange line sweeps round in scene order, about 1.1 s, with the new cuts appearing behind it. The text below the disc crossfades.
+- **② marks fade in scene by scene.** This happens on the reel rings, the tape ticks and the print, where the wedges grow out from the hub. Before, they switched on in one frame.

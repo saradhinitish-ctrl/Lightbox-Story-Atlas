@@ -1,0 +1,113 @@
+// The Story Print: an engraved steel plate made from the script itself.
+// Each scene is a spoke; each line of the scene a hairline cut, as long as its words; dialogue ends in a punched dot.
+// Characters run as tracks around the rim, cut where they appear. Unwritten scenes are a faint scribe line.
+// Today's scene is inlaid in orange enamel. One low raking light: the grooves read only because light and shadow agree.
+import * as THREE from 'three';
+import { RoomEnvironment } from '../lb2/lib/RoomEnvironment.js';
+
+const PW = 1536, PH = 1980, U = 1.5;                       // plate canvas, px
+export function createPrint(host) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = .9;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  host.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+  const camera = new THREE.PerspectiveCamera(22, 1, 1, 400);
+  const key = new THREE.DirectionalLight(0xFFF3E4, 3.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 120 }); key.shadow.bias = -.0005; scene.add(key, key.target);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a96, .25));
+
+  const W = 16, H = W * PH / PW, T = .35;
+  const height = document.createElement('canvas'); height.width = PW; height.height = PH;
+  const colour = document.createElement('canvas'); colour.width = PW; colour.height = PH;
+  const rough = document.createElement('canvas'); rough.width = PW; rough.height = PH;
+  const normal = document.createElement('canvas'); normal.width = PW; normal.height = PH;
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+  const map = tex(colour); map.colorSpace = THREE.SRGBColorSpace; const nmap = tex(normal), rmap = tex(rough);
+  const face = new THREE.MeshStandardMaterial({ map, normalMap: nmap, normalScale: new THREE.Vector2(1.4, 1.4), roughnessMap: rmap, metalness: .92, roughness: 1 });
+  const side = new THREE.MeshStandardMaterial({ color: 0xBFC0BC, metalness: .95, roughness: .32 });
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), [side, side, face, side, side, side]);
+  plate.castShadow = true; plate.receiveShadow = true; plate.position.y = T / 2 + .25; scene.add(plate);
+  // standoffs and screws: the plate is mounted, not floating
+  const steel = new THREE.MeshStandardMaterial({ color: 0xcfd0cc, metalness: 1, roughness: .25 });
+  const head = new THREE.CylinderGeometry(.34, .34, .12, 40);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const s = new THREE.Mesh(head, steel); s.position.set(sx * (W / 2 - .65), T + .25 + .06, sz * (H / 2 - .65)); s.castShadow = true; scene.add(s);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(.5, .02, .06), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .8 })); slot.position.copy(s.position); slot.position.y += .065; slot.rotation.y = sx * sz * .7; scene.add(slot); });
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; scene.add(bed);
+
+  function engrave(data) {
+    const h = height.getContext('2d'), c = colour.getContext('2d'), r = rough.getContext('2d');
+    h.fillStyle = '#fff'; h.fillRect(0, 0, PW, PH); h.save(); h.scale(U, U);
+    const cx = 512, cy = 560, inlay = [];
+    const groove = (w, depth = 1) => { h.strokeStyle = `rgb(${255 - 215 * depth},${255 - 215 * depth},${255 - 215 * depth})`; h.lineWidth = w; h.lineCap = 'round'; };
+    const line = (a, r0, r1, w, d) => { groove(w, d); h.beginPath(); h.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); h.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); h.stroke(); };
+    const dot = (a, rr, s, d) => { h.fillStyle = `rgb(${255 - 215 * d},${255 - 215 * d},${255 - 215 * d})`; h.beginPath(); h.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, s, 0, 7); h.fill(); };
+    // centre: two rings and the act ticks
+    groove(3, .8); h.beginPath(); h.arc(cx, cy, 58, 0, 7); h.stroke(); groove(1.4, .6); h.beginPath(); h.arc(cx, cy, 44, 0, 7); h.stroke();
+    const tot = data.len.reduce((a, b) => a + b, 0), A0 = -Math.PI / 2, SPAN = Math.PI * 2 * .94;
+    let acc = 0;
+    data.len.forEach((L, i) => {
+      const a0 = A0 + acc / tot * SPAN, a1 = A0 + (acc + L) / tot * SPAN, am = (a0 + a1) / 2; acc += L;
+      const written = i < data.written, here = i === data.written - 1;
+      if (data.acts.includes(i)) { line(a0 - .012, 64, 470, 1.2, .45); }
+      if (!written) { line(am, 74, 150, 1, .28); dot(am, 154, 1.6, .3); return; }
+      line(am, 70, 128, here ? 3.4 : 2.6, 1);                                   // the stem
+      const lines = data.lines(i), n = lines.length;
+      lines.forEach(([kind, words], j) => {                                     // one hairline per line of the scene
+        const a = a0 + (a1 - a0) * (.12 + .76 * (n === 1 ? .5 : j / (n - 1)));
+        const r0 = 136, r1 = r0 + 18 + words * (kind === 'dial' ? 5.2 : 3.6);
+        line(am + (a - am) * .25, 128, r0, 1, .8);
+        line(a, r0, Math.min(r1, 408), kind === 'dial' ? 1.5 : 2.1, kind === 'dial' ? .8 : 1);
+        if (kind === 'dial') dot(a, Math.min(r1, 408) + 5, 3, 1);
+        if (here) inlay.push([a, r0, Math.min(r1, 408), kind]);
+      });
+      if (data.rev(i)) { for (let k = 0; k < 6; k++) dot(a0 + (a1 - a0) * (k + .5) / 6, 420, 1.5, .9); }
+      data.cast.forEach((who, t) => { if (data.in(i, t)) { groove(2.2, .9); h.beginPath(); h.arc(cx, cy, 440 + t * 11, a0 + .004, a1 - .004); h.stroke(); } });
+    });
+    data.cast.forEach((_, t) => { groove(.7, .35); h.beginPath(); h.arc(cx, cy, 440 + t * 11, A0, A0 + SPAN); h.stroke(); });
+    // the maker's marks, engraved
+    h.fillStyle = 'rgb(125,125,125)'; h.textAlign = 'center';
+    h.font = '400 64px "Instrument Serif"'; h.fillText(data.title, cx, 1130);
+    h.fillStyle = 'rgb(165,165,165)'; h.font = '400 21px "DM Sans"'; h.fillText(data.sub, cx, 1172);
+    h.textAlign = 'left'; h.font = '400 18px "DM Sans"'; h.fillText(data.left, 60, 1262); h.textAlign = 'right'; h.fillText(data.right, 964, 1262);
+    groove(1.2, .5); h.beginPath(); h.moveTo(60, 1222); h.lineTo(964, 1222); h.stroke(); h.restore();
+    // soften the cut edges a touch, as a real graver leaves them
+    const tmp = document.createElement('canvas'); tmp.width = PW; tmp.height = PH; const t2 = tmp.getContext('2d'); t2.filter = 'blur(1px)'; t2.drawImage(height, 0, 0); h.clearRect(0, 0, PW, PH); h.drawImage(tmp, 0, 0);
+
+    // colour: brushed steel, grooves darker; today's cuts filled with enamel
+    const hd = h.getImageData(0, 0, PW, PH).data, cimg = c.createImageData(PW, PH), rimg = r.createImageData(PW, PH), nimg = normal.getContext('2d').createImageData(PW, PH);
+    const rowNoise = new Float32Array(PH); for (let y = 0; y < PH; y++) rowNoise[y] = (Math.random() - .5);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const i = (y * PW + x) * 4, v = hd[i] / 255, brush = rowNoise[y] * 18 + (Math.random() - .5) * 8;
+      const base = 178 + brush, g = base * (.42 + .58 * v);
+      cimg.data[i] = g; cimg.data[i + 1] = g; cimg.data[i + 2] = g * .985; cimg.data[i + 3] = 255;
+      const ro = 92 + rowNoise[y] * 40 + (1 - v) * 110; rimg.data[i] = rimg.data[i + 1] = rimg.data[i + 2] = ro; rimg.data[i + 3] = 255;
+      const xl = hd[(y * PW + Math.max(0, x - 1)) * 4] / 255, xr = hd[(y * PW + Math.min(PW - 1, x + 1)) * 4] / 255;
+      const yu = hd[(Math.max(0, y - 1) * PW + x) * 4] / 255, yd = hd[(Math.min(PH - 1, y + 1) * PW + x) * 4] / 255;
+      let nx = (xl - xr) * 2.4, ny = (yu - yd) * 2.4, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      nimg.data[i] = (nx * .5 + .5) * 255; nimg.data[i + 1] = (ny * .5 + .5) * 255; nimg.data[i + 2] = (nz * .5 + .5) * 255; nimg.data[i + 3] = 255;
+    }
+    c.putImageData(cimg, 0, 0); r.putImageData(rimg, 0, 0); normal.getContext('2d').putImageData(nimg, 0, 0); c.save(); c.scale(U, U); r.save(); r.scale(U, U);
+    c.strokeStyle = '#E8531E'; c.fillStyle = '#E8531E'; c.lineCap = 'round';
+    inlay.forEach(([a, r0, r1, kind]) => { c.lineWidth = kind === 'dial' ? 1.6 : 2.2; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke(); if (kind === 'dial') { c.beginPath(); c.arc(cx + Math.cos(a) * (r1 + 5), cy + Math.sin(a) * (r1 + 5), 3, 0, 7); c.fill(); } });
+    r.strokeStyle = '#d8d8d8'; r.lineWidth = 3; inlay.forEach(([a, r0, r1]) => { r.beginPath(); r.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); r.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); r.stroke(); });
+    c.restore(); r.restore(); map.needsUpdate = nmap.needsUpdate = rmap.needsUpdate = true;
+  }
+
+  const state = { light: .35 };
+  function resize() { const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max((H / 2 + .9) / th, (W / 2 + .9) / th / camera.aspect); camera.position.set(0, d * .985, d * .17); camera.lookAt(0, 0, .2); }
+  new ResizeObserver(resize).observe(host);
+  let raf = 0; const t0 = performance.now(); 
+  function frame(now) {
+    const a = -2.6 + state.light * 2.2 + Math.sin((now - t0) / 7000) * .03;                  // the light swings across the plate; it stays low, raking
+    key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = 2.6 + state.light;
+    renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);
+  }
+  resize();
+  const start = () => { if (!raf) raf = requestAnimationFrame(frame); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  start();
+  return { engrave, state, resize, start, stop, el: renderer.domElement };
+}

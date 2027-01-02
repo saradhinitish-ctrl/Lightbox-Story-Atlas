@@ -46,7 +46,56 @@ main::after{content:"";position:absolute;inset:0;pointer-events:none;border-radi
 main canvas.draw{position:absolute;inset:0;width:100%;height:100%}
 #plate{position:absolute;top:70px;bottom:64px;right:0;width:56%}
 #plate canvas{width:100%!important;height:100%!important;display:block}
-footer{display:grid;grid-template-columns:repeat(4,1fr) 1.5fr;border-top:1px solid var(--faint)}
+footer{display:grid;grid-template-columns:repeat(4,1fr) 1.5fr;border-top:1px solid var(--faint);background:linear-gradient(#0d0d0f,#0a0a0b 60%)}
+#mid{display:flex;min-height:0}
+#mid main{flex:1;min-width:0}
+#desk{width:0;overflow:hidden;flex:none;transition:width .55s cubic-bezier(.6,0,.2,1)}
+body.desk #desk{width:412px}
+#desk>.in{width:400px;height:calc(100% - 22px);margin:10px 12px 12px 0;border:1px solid #1e1e21;border-radius:14px;background:linear-gradient(#0e0e10,#0b0b0c);display:flex;flex-direction:column;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff0a}
+#desk .hd{display:flex;align-items:center;gap:11px;padding:14px 16px 13px 18px;border-bottom:1px solid #1c1c1f}
+#desk .hd .watch{width:19px;height:21px}
+#desk .hd b{display:block;font-weight:500;font-size:12.5px}
+#desk .hd span{font-size:11px;color:var(--dim)}
+#desk .x{all:unset;cursor:pointer;margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--dim);font-size:17px;border:1px solid #26262a}
+#desk .x:hover{color:var(--line);border-color:#4a4a4e}
+#desk .body{flex:1;overflow-y:auto;padding:4px 18px 20px;scrollbar-width:thin;scrollbar-color:#2a2a2d transparent}
+#desk section{padding:16px 0 4px}
+#desk section+section{border-top:1px solid #19191c}
+#desk .lb{font:400 10px "DM Mono";color:var(--sig);letter-spacing:.05em}
+#desk h2{font:italic 400 42px/1 "Instrument Serif";margin:8px 0 10px;letter-spacing:-.01em}
+#desk .here p{font-size:13.5px;line-height:1.55;color:#b9b9b5}
+#desk h4{font:400 10px "DM Mono";color:#5c5c60;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+#desk .mapbox{border-radius:9px;overflow:hidden;border:1px solid #232326;background:#08080a}
+#desk canvas.map{display:block;width:100%}
+#desk .parts{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:2px}
+#desk .parts li{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;margin:0 -10px;border-radius:8px;cursor:default;transition:background .2s}
+#desk .parts li:hover,#desk .parts li[data-go]:hover{background:#ffffff07}
+#desk .parts li[data-go]{cursor:pointer}
+#desk .pn{flex:none;width:19px;height:19px;border-radius:50%;border:1px solid #F0561F;color:#F0561F;font:500 10px/17px "DM Sans";text-align:center;margin-top:1px}
+#desk .pn.d{border-color:#4a4a4e;color:#8a8a8e;font-size:11px}
+#desk .parts li:hover .pn{background:#F0561F;color:#0a0a0b}
+#desk .parts b{display:block;font-weight:500;font-size:13px;margin-bottom:2px}
+#desk .parts span b{display:inline;font-size:inherit;margin:0;color:#c4c4c0}
+#desk .parts span{font-size:12px;line-height:1.5;color:#8d8d90}
+#desk .lesson{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:11px;background:#E8E8E4;color:#0a0a0b;transition:transform .2s,background .2s}
+#desk .lesson:hover{background:#fff;transform:translateY(-1px)}
+#desk .lesson .lt{font:italic 400 21px "Instrument Serif"}
+#desk .lesson .pips{display:flex;gap:3px;margin-left:auto}
+#desk .lesson .pips i{width:10px;height:2px;border-radius:1px;background:#0a0a0b33}
+#desk .lesson.done .pips i{background:#F0561F}
+#desk .lesson .go{width:26px;height:26px;border-radius:50%;background:#F0561F;color:#0a0a0b;display:grid;place-items:center;font-size:13px}
+#desk .lesson.done{background:#151517;color:var(--line);box-shadow:inset 0 0 0 1px #2a2a2d}
+#desk .notes{display:flex;flex-direction:column;gap:8px}
+#desk .note{padding:12px 14px;border-radius:10px;background:#111113;border:1px solid #1d1d20;display:flex;gap:12px;align-items:flex-end;justify-content:space-between}
+#desk .note p{font-size:13px;line-height:1.5;color:#c4c4c0}
+#desk .note p b{color:var(--line);font-weight:500}
+#desk .note button{all:unset;cursor:pointer;flex:none;font-size:11px;color:var(--line);padding:4px 10px;border-radius:20px;border:1px solid #3a3a3e;white-space:nowrap}
+#desk .note button:hover{border-color:#F0561F;color:#F0561F}
+#desk .keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:9px 10px;align-items:center;font-size:11.5px;color:#8d8d90}
+#desk kbd{font:400 10px "DM Mono";color:var(--line);background:#151517;border:1px solid #2a2a2d;border-bottom-width:2px;border-radius:4px;padding:2px 6px;justify-self:start}
+body.desk .sup .walk{border-color:#F0561F;background:#F0561F14}
+.knob.hl{background:linear-gradient(#F0561F14,#F0561F00)}
+.knob.hl .cap{border-color:#F0561F}
 /* where you are: the room, then the machine */
 #where{display:flex;align-items:center;gap:12px;margin-left:6px}
 #roomB{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border:1px solid #2a2a2d;border-radius:7px;color:var(--dim);font-size:12px;transition:color .2s,border-color .2s,background .2s}
@@ -83,15 +132,18 @@ footer .knob{transition:opacity .4s,background .25s}
 .sup .asks button:hover{color:var(--line);border-color:#4a4a4e}
 .sup .asks button::before{content:"→ ";color:#F0561F}
 /* walk-through: a viewfinder on one part of the machine, a card that says it simply */
-#tour{position:fixed;inset:0;z-index:8;display:none;cursor:pointer}
+#tour{position:fixed;inset:0;z-index:8;display:none;pointer-events:none}
 #tour.on{display:block}
 #tour canvas{position:absolute;inset:0;width:100%;height:100%}
-#tour .card{position:absolute;width:310px;padding:18px 20px 14px;background:#0d0d0f;border:1px solid #2e2e32;border-radius:12px;box-shadow:0 30px 60px -20px #000,0 0 0 1px #000;cursor:default;
-  transition:left .5s cubic-bezier(.6,0,.2,1),top .5s cubic-bezier(.6,0,.2,1),opacity .3s}
+#tour .card{position:absolute;left:0;top:0;width:330px;padding:18px 20px 14px;background:#0d0d0f;border:1px solid #2e2e32;border-radius:12px;box-shadow:0 30px 60px -20px #000,0 0 0 1px #000;pointer-events:auto;will-change:transform;transition:border-color .3s}
+#tour .card.do{border-color:#F0561F55}
+#tour .card.ok{border-color:#E8E8E4aa}
 #tour .st{display:flex;align-items:center;gap:8px;font:400 10px "DM Mono";color:#F0561F;letter-spacing:.04em}
 #tour .st .pips{display:flex;gap:4px}
 #tour .st .pips i{width:14px;height:2px;background:#333337;border-radius:1px;transition:background .3s}
-#tour .st .pips i.on{background:#F0561F}
+#tour .st .pips i.on{background:#77777A}#tour .st .pips i.now{background:#F0561F}
+#tour .ft .wait{display:flex;align-items:center;gap:7px;color:#F0561F}#tour .ft .wait i{width:6px;height:6px;border-radius:50%;background:#F0561F;animation:blink 1s ease-in-out infinite}#tour .ft .wait b{color:var(--line);font-weight:400}
+#tour .ft .ghost{background:none;color:var(--dim);margin-right:6px}#tour .ft .ghost:hover{background:none;color:var(--line)}
 #tour h3{font:400 27px/1.08 "Instrument Serif";margin:12px 0 8px;letter-spacing:-.005em}
 #tour p{font-size:13.5px;line-height:1.55;color:#b9b9b5}
 #tour p b{color:var(--line);font-weight:500}
@@ -102,9 +154,10 @@ footer .knob{transition:opacity .4s,background .25s}
 #tour .in.swap{opacity:0;transform:translateY(6px)}
 .knob{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:14px;padding:0 22px;border-right:1px solid var(--faint);cursor:ns-resize;user-select:none;outline:none}
 .knob:focus-visible .cap{box-shadow:0 0 0 1px var(--sig)}
-.cap{width:58px;height:58px;border-radius:50%;position:relative;border:1px solid #5a5a5e;background:
-  repeating-conic-gradient(from 0deg,#1b1b1d 0 3deg,#151517 3deg 6deg)}
-.cap::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#101012;border:1px solid #333337}
+.cap{width:58px;height:58px;border-radius:50%;position:relative;border:1px solid #4a4a4e;background:
+  radial-gradient(circle at 50% 18%,#ffffff1c,transparent 55%),repeating-conic-gradient(from 0deg,#242427 0 2.5deg,#141416 2.5deg 5deg);box-shadow:0 6px 14px -6px #000,0 1px 0 #ffffff10 inset}
+.cap::before{content:"";position:absolute;inset:8px;border-radius:50%;border:1px solid #3a3a3e;box-shadow:0 2px 5px #000a,inset 0 1px 0 #ffffff1a;
+  background:radial-gradient(circle at 50% 30%,#ffffff12,transparent 60%),conic-gradient(from 210deg,#1c1c1f,#38383c 12%,#1a1a1d 26%,#2e2e32 44%,#161618 58%,#343438 76%,#1c1c1f)}
 .cap i{position:absolute;left:50%;top:6px;width:2px;height:17px;margin-left:-1px;background:var(--line);transform-origin:50% 23px;border-radius:1px;transition:transform .22s cubic-bezier(.3,1.7,.45,1)}
 .knob svg{position:absolute;inset:-9px;width:76px;height:76px;pointer-events:none}
 .knob:hover .cap,.knob.drag .cap{border-color:#8a8a8e}
@@ -158,11 +211,12 @@ footer .knob{transition:opacity .4s,background .25s}
   <div class="work"><em>The Archive</em>draft 3 · blue pages · <span id="dayl"></span></div>
   <button id="snd" title="sound (m)"><svg viewBox="0 0 16 12"><path d="M1 4h3l4-3v10L4 8H1z" fill="none" stroke="currentColor"/><path id="sndw" d="M11 3.5q2 2.5 0 5M13 1.5q3.5 4.5 0 9" fill="none" stroke="currentColor"/></svg><span>sound</span></button>
 </header>
-<main id="stage">
+<div id="mid"><main id="stage">
   <canvas class="draw" id="cv"></canvas>
   <div id="plate"></div>
   <div id="page"><div class="pn" id="pn">38.</div><div class="in" id="pin" contenteditable spellcheck="false"></div><div class="fold"></div></div>
 </main>
+<aside id="desk"><div class="in"><div class="hd"><svg class="watch" viewBox="0 0 17 19" fill="none" stroke="#E8E8E4" stroke-width="1.1"><path d="M7 1.2h3M8.5 1.2v2.3M14 5l1.2-1.2"/><circle cx="8.5" cy="11" r="6.6"/><path d="M8.5 11V6.4" stroke="#F0561F" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.5" cy="11" r=".9" fill="#E8E8E4" stroke="none"/></svg><div><b>script supervisor</b><span>notes on this machine and your script</span></div><button class="x" title="close (esc)">×</button></div><div class="body"></div><canvas class="map"></canvas></div></aside></div>
 <footer id="rail"></footer>
 </div>
 <div id="tour"><canvas></canvas><div class="card"><div class="in"><div class="st"><span class="pips"></span><span class="n"></span></div><h3></h3><p></p></div><div class="ft"><span>← →  ·  esc to close</span><button>next</button></div></div></div>
@@ -658,7 +712,7 @@ function renderInto(m, q) {
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, bw, bh); bx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
   g = bx; if (!live) ip = 1; HITS = []; REGS = {};
   try { DRAW[m]();
-    if (m === 'atlas' && P) bx.drawImage(P.el, W * .44, 70, W * .56, H - 134);
+    if (m === 'atlas' && P) { if (mode !== 'atlas') P.once(); bx.drawImage(P.el, W * .44, 70, W * .56, H - 134); }
     if (m === 'write') paintPage(bx);
   } catch (e) { console.warn(e); }
   g = sv.g; ip = sv.ip; HITS = sv.HITS; anchor = sv.anchor; REGS = sv.REGS; if (!live) { Object.assign(BX, sv.BX); Object.assign(BXT, sv.BXT); }
@@ -705,28 +759,31 @@ function nameTo(m, quiet) { const box = document.getElementById('mname'), old = 
 /* ---------- the script supervisor: not an AI. It reads this script and says what it sees, in plain words ---------- */
 const ACTN = ['act I', 'act IIa', 'act IIb', 'act III'], actOf = i => ACTS.filter(a => i >= a).length - 1, nm = c => CAST[c][0] + CAST[c].slice(1).toLowerCase();
 const Wn = () => S.slice(0, WRITTEN);
+// turning a dial for the writer, visibly: the supervisor's hand on the knob, one detent at a time
+function demo(k, v) { arm(k); const r = RANGE[mode][k][2], m0 = mode; let n = 0;
+  const step = () => { if (mode !== m0) return; const cur = K[mode][k]; if (Math.abs(cur - v) < r / 2 || n++ > 40) return; const far = Math.abs(v - cur) / r > 8; set(k, far ? v - Math.sign(v - cur) * r * 6 : cur + Math.sign(v - cur) * r); setTimeout(step, far ? 60 : 110); }; step(); }
 const INSIGHT = {
   atlas: () => { const rv = Wn().filter(s => s.rev).length, lg = Wn().reduce((a, s, i) => s.len > S[a].len ? i : a, 0), left = N - WRITTEN;
-    return [`You have written <b>${WRITTEN} of ${N} scenes</b>. About ${pages(N).toFixed(0) - pages(WRITTEN).toFixed(0)} pages to go.`,
-      `<b>${rv} scenes</b> were changed in this draft. Turn ② to <b>revised</b> to see them light up.`,
-      `Your longest scene is <b>scene ${lg + 1}</b>, ${(S[lg].len / 8).toFixed(1)} pages. Long scenes make long spokes on the print.`,
-      `${left} scenes left. At your pace that is about <b>${Math.round(left / (WRITTEN / DAY))} more days</b>.`]; },
+    return [[`You have written <b>${WRITTEN} of ${N} scenes</b>. About ${Math.round(pages(N) - pages(WRITTEN))} pages to go.`, () => hl(['reels'], 2600)],
+      [`<b>${rv} scenes</b> were changed in this draft.`, () => { demo(1, 1); hl(['reels', 'plate'], 3200); }],
+      [`Your longest scene is <b>scene ${lg + 1}</b>, ${(S[lg].len / 8).toFixed(1)} pages.`, () => { demo(0, lg); hl(['head'], 3000); }],
+      [`${left} scenes left. At your pace, about <b>${Math.round(left / (WRITTEN / DAY))} more days</b>.`, null]]; },
   develop: () => { const cnt = CAST.map((_, c) => Wn().filter(s => s.cast[c]).length), top = cnt.indexOf(Math.max(...cnt));
     const gapOf = c => { let best = 0, run = 0, at = 0; Wn().forEach((s, i) => { run = s.cast[c] ? 0 : run + 1; if (run > best) { best = run; at = i; } }); return [best, at]; };
     const gaps = CAST.map((_, c) => gapOf(c)), gone = gaps.reduce((a, gg, c) => c && gg[0] > gaps[a][0] ? c : a, 1);
     let pair = [0, 1], pn = 0; CAST.forEach((_, a) => CAST.forEach((_, b) => { if (b > a && shared(a, b) > pn) { pn = shared(a, b); pair = [a, b]; } }));
-    return [`<b>${nm(top)}</b> is in ${cnt[top]} of ${WRITTEN} scenes. This is ${nm(top)}'s story.`,
-      `<b>${nm(gone)}</b> vanishes for ${gaps[gone][0]} scenes in a row, until scene ${gaps[gone][1] + 2}. Is that on purpose?`,
-      `<b>${nm(pair[0])} and ${nm(pair[1])}</b> share the most scenes: ${pn}. Turn ③ to see where.`]; },
-  write: () => [`You are on <b>page 38</b>, scene 14. Press <b>Tab</b> to change the kind of line you are on.`,
-    `Press <b>Enter</b> and the next line guesses what comes next: after a name, dialogue.`, `Just type. The indents are real screenplay format, nothing to set up.`],
+    return [[`<b>${nm(top)}</b> is in ${cnt[top]} of ${WRITTEN} scenes. This is ${nm(top)}'s story.`, () => { demo(0, top); hl(['strings'], 2600); }],
+      [`<b>${nm(gone)}</b> vanishes for ${gaps[gone][0]} scenes in a row. On purpose?`, () => { demo(0, gone); hl(['strings'], 3000); }],
+      [`<b>${nm(pair[0])} and ${nm(pair[1])}</b> share the most scenes: ${pn}.`, () => { set(0, pair[0]); demo(2, pair[1] + 1); hl(['strings'], 3200); }]]; },
+  write: () => [[`You are on <b>page 38</b>, scene 14. <b>Tab</b> changes the kind of line.`, () => hl(['elems'], 2600)],
+    [`<b>Enter</b> guesses the next line: after a name comes dialogue.`, () => hl(['page'], 2600)], [`Just type. The format is real screenplay format.`, () => { pin.focus(); hl(['page'], 2000); }]],
   visuals: () => { const nt = Wn().filter(s => s.tod === 'NIGHT').length, pct = Math.round(nt / WRITTEN * 100); let run = 0, best = 0, at = 0; Wn().forEach((s, i) => { run = s.tod === 'NIGHT' ? run + 1 : 0; if (run > best) { best = run; at = i; } });
-    return [`<b>${pct}% of your film is night.</b> Turn ② to <b>night</b> to see where.`, `The longest run of night is <b>${best} scenes</b>, ending at scene ${at + 1}. A long dark stretch.`, `Dashed frames are scenes you have not written yet.`]; },
+    return [[`<b>${pct}% of your film is night.</b>`, () => { demo(1, 2); hl(['grid'], 3000); }], [`The longest night runs <b>${best} scenes</b>, to scene ${at + 1}.`, () => { set(1, 2); demo(0, at); hl(['grid'], 3000); }], [`Dashed frames are scenes not written yet.`, () => hl(['grid'], 2400)]]; },
   sequence: () => { const est = pages(N), T = TARGET[K.sequence[3]], d = Math.round(est - T);
-    return [`One page is about one minute. This script runs about <b>${est.toFixed(0)} minutes</b>.`, d > 0 ? `That is <b>${d} minutes over</b> your ${T}-minute target.` : `That is <b>${-d} minutes under</b> your ${T}-minute target. Room to grow.`,
-      `Turn ② to <b>playing</b> and the script runs by itself, scene by scene.`]; },
+    return [[`One page is about a minute. This runs about <b>${est.toFixed(0)} minutes</b>.`, () => hl(['time'], 2600)], [d > 0 ? `That is <b>${d} minutes over</b> your ${T}-minute target.` : `That is <b>${-d} minutes under</b> your ${T}-minute target.`, () => hl(['length'], 2800)],
+      [`Turn ② to <b>playing</b> and it runs by itself.`, () => { demo(1, 1); hl(['viewer'], 3000); }]]; },
   breakdown: () => { const loc = {}; S.forEach(s => { const p = s.head.split(' – ')[0].replace(/^(INT|EXT)\. /, ''); loc[p] = (loc[p] || 0) + 1; }); const [lp, ln2] = Object.entries(loc).sort((a, b) => b[1] - a[1])[0];
-    return [`<b>${lp.toLowerCase()}</b> appears ${ln2} times. Turn ② to <b>location</b> to shoot those together.`, `White strips are day, grey are night. The numbers are who is in the scene.`, `Turn ③ on to see where each shoot day ends.`]; },
+    return [[`<b>${lp.toLowerCase()}</b> comes up ${ln2} times. Shoot those together.`, () => { demo(1, 1); hl(['strips'], 3000); }], [`White strips are day, grey are night. Numbers are who is in it.`, () => hl(['strip'], 2600)], [`See where each shoot day ends.`, () => { demo(2, 1); hl(['total'], 3000); }]]; },
 };
 const DIALS = {
   atlas: ['Moves along the tape, scene by scene.', 'Lights up scenes you need to find: <b>revised</b>, someone <b>alone</b>, or <b>over 2 pages</b>.', 'Shows the print as it was on an earlier day.', 'Shows one character only on the print.'],
@@ -736,31 +793,49 @@ const DIALS = {
   sequence: ['Moves through the film.', 'Plays the script by itself, scene by scene.', 'How fast it plays.', 'The length you are aiming for.'],
   breakdown: ['Picks a strip.', 'Sorts by script order, or by location.', 'Shows where each shoot day ends.', 'Shows one character\'s strips.'],
 };
-const ASKS = {
-  room: [['which one first?', () => SUP.say('Start in <b>Write</b> to write. Go to <b>Atlas</b> when you want to see where you are in the whole thing.')], ['what is this?', () => SUP.say('Every machine shows the <b>same script</b> a different way. The orange mark is the scene you are on.')]],
-  _: [['what is this?', () => TOUR.open()], ['the dials?', () => SUP.say(DIALS[mode].map((d, k) => `<b>${'①②③④'[k]}</b> ${d}`).join(' '))], ['tell me something', () => SUP.insight()]],
+
+/* ---------- the script supervisor. Research (NN/g, "Onboarding tutorials vs contextual help"): help people pull when they want it,
+   shown next to the thing it explains, with nothing to memorise, beats a tour pushed at them. Lessons advance when you actually do the thing. */
+const PARTS = {
+  atlas: [['reels', 'The reels', 'Left: what you have written. Right: what is left.'], ['head', 'The head', 'The scene you are on. Click the tape to move.'], ['plate', 'The story print', 'The whole script as one picture. Click a spoke.']],
+  develop: [['names', 'The names', 'Click one to light their string.'], ['strings', 'The strings', 'Thick where they are in a scene.'], ['fret', 'Your scene', 'The orange line.']],
+  write: [['page', 'The page', 'Type here. It formats itself.'], ['elems', 'Line types', 'Tab switches heading, action, name, dialogue.'], ['carriage', 'The carriage', 'Where you are in the whole script.']],
+  visuals: [['grid', 'The frames', 'One per scene, lit by its time of day.'], ['frame', 'Your scene', 'Click any frame to go there.'], ['curve', 'The light line', 'How bright the film is, scene by scene.']],
+  sequence: [['viewer', 'The viewer', 'Your scene, picture and sound.'], ['time', 'The clock', 'A page is about a minute.'], ['length', 'The length', 'Your running time against your target.']],
+  breakdown: [['strips', 'The strips', 'One per scene, for planning the shoot.'], ['strip', 'Your strip', 'Numbers are who is in it.'], ['total', 'The total', 'How many days this takes to film.']],
 };
+const WHAT = { atlas: 'See the whole script at once: what is written, what is left, where you are.', develop: 'Follow each character through the story, and see who meets whom.', write: 'The page. It formats as you type.',
+  visuals: 'One picture per scene, lit by time of day. The mood of the whole film.', sequence: 'Play the script like a film and see how long it runs.', breakdown: 'The script cut into strips for planning the shoot.' };
+// highlight parts of the machine from anywhere: a viewfinder on the stage, the rest stepped back
+let HL = null; const hlA = { v: 0 };
+function hl(keys, ms = 0) { HL = { keys, until: ms ? performance.now() + ms : 0 }; knobEls.forEach((d, j) => d.classList.toggle('hl', keys.includes('k' + j))); }
+function unhl() { HL = null; knobEls.forEach(d => d.classList.remove('hl')); }
+const stageRect = k => { if (k === 'plate' || k === 'page') { const r = (k === 'plate' ? plateEl : pageEl).getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left - 8, r.top - s.top - 8, r.width + 16, r.height + 16]; } return REGS[k]; };
+function drawHL(dt) { const live = HL && (!HL.until || performance.now() < HL.until) && settled(); if (HL && HL.until && performance.now() > HL.until) unhl();
+  hlA.v += ((live ? 1 : 0) - hlA.v) * (1 - Math.exp(-dt * 10)); if (hlA.v < .01 || !HL) return; const rs = HL.keys.map(stageRect).filter(Boolean); if (!rs.length) return;
+  g.save(); g.fillStyle = `rgba(6,6,7,${(.55 * hlA.v).toFixed(3)})`; g.beginPath(); g.rect(0, 0, W, H); rs.forEach(([x, y, w, h]) => g.roundRect(x, y, w, h, 10)); g.fill('evenodd');
+  g.strokeStyle = `rgba(240,86,31,${hlA.v.toFixed(3)})`; g.lineWidth = 1.5; const k = 14; g.beginPath();
+  rs.forEach(([x, y, w, h]) => [[x - 4, y - 4, 1, 1], [x + w + 4, y - 4, -1, 1], [x - 4, y + h + 4, 1, -1], [x + w + 4, y + h + 4, -1, -1]].forEach(([px, py, sx, sy]) => { g.moveTo(px + sx * k, py); g.lineTo(px, py); g.lineTo(px, py + sy * k); })); g.stroke(); g.restore(); }
+const WATCH = `<svg class="watch" viewBox="0 0 17 19" fill="none" stroke="#E8E8E4" stroke-width="1.1"><path d="M7 1.2h3M8.5 1.2v2.3M14 5l1.2-1.2"/><circle cx="8.5" cy="11" r="6.6"/><path class="hand" d="M8.5 11V6.4" stroke="#F0561F" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.5" cy="11" r=".9" fill="#E8E8E4" stroke="none"/></svg>`;
 const SUP = (() => {
   const el = document.createElement('div'); el.className = 'sup';
-  el.innerHTML = `<div class="top"><svg class="watch" viewBox="0 0 17 19" fill="none" stroke="#E8E8E4" stroke-width="1.1"><path d="M7 1.2h3M8.5 1.2v2.3M14 5l1.2-1.2"/><circle cx="8.5" cy="11" r="6.6"/><path class="hand" d="M8.5 11V6.4" stroke="#F0561F" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.5" cy="11" r=".9" fill="#E8E8E4" stroke="none"/></svg><b>script supervisor</b><button class="walk">walk me through <kbd>?</kbd></button></div><div class="say"></div><div class="asks"></div>`;
-  rail.append(el); el.querySelector('.walk').onclick = () => TOUR.open();
-  const box = el.querySelector('.say'), asks = el.querySelector('.asks'); let tm = 0, busy = 0, ins = {}, lastHover = '';
+  el.innerHTML = `<div class="top">${WATCH}<b>script supervisor</b><button class="walk">notes &amp; help <kbd>?</kbd></button></div><div class="say"></div>`;
+  rail.append(el); el.onclick = e => { if (!e.target.closest('.walk')) return; DESK.toggle(); };
+  const box = el.querySelector('.say'); let tm = 0, busy = 0, ins = {}, lastHover = '';
   function say(html, kind = 'say') { if (kind === 'hover' && (busy > performance.now() || html === lastHover)) return; lastHover = kind === 'hover' ? html : '';
     clearInterval(tm); box.innerHTML = ''; const frag = document.createElement('div'); frag.innerHTML = html; const chars = [];
     const walk = (n, into) => n.childNodes.forEach(c => { if (c.nodeType === 3) [...c.textContent].forEach(ch => { const i = document.createElement('i'); i.textContent = ch; into.append(i); chars.push(i); }); else { const b = document.createElement(c.tagName); into.append(b); walk(c, b); } });
     walk(frag, box); const caret = document.createElement('span'); caret.className = 'caret'; box.append(caret); el.classList.add('talk');
     let k = 0; const per = Math.max(2, Math.ceil(chars.length / 60)); if (kind !== 'hover') busy = performance.now() + 2600;
     tm = setInterval(() => { for (let j = 0; j < per && k < chars.length; j++) chars[k++].classList.add('on'); if (k >= chars.length) { clearInterval(tm); el.classList.remove('talk'); setTimeout(() => caret.remove(), 1400); } }, 16); }
-  function chips(list) { asks.innerHTML = ''; list.forEach(([t, fn]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { SFX.tap(.3); fn(); }; asks.append(b); }); }
   let pending = null;
   return { say, el,
-    enter(m) { pending = m; chips(ASKS._); },
-    landed() { if (inRoom) return; chips(ASKS._); if (pending) { const m = pending; pending = null; say(`<b>${m[0].toUpperCase() + m.slice(1)}.</b> ` + INSIGHT[m]()[0]); } },
-    room() { chips(ASKS.room); say('<b>The room.</b> All six machines, one script. Pick one to walk up to it.'); },
-    insight() { const L = INSIGHT[mode](); ins[mode] = ((ins[mode] ?? 0) + 1) % L.length; say(L[ins[mode]]); },
+    enter(m) { pending = m; },
+    landed() { if (inRoom) return; DESK.fill(); if (pending) { const m = pending; pending = null; say(`<b>${m[0].toUpperCase() + m.slice(1)}.</b> ` + INSIGHT[m]()[0][0]); } },
+    room() { DESK.fill(); say('<b>The room.</b> All six machines, one script. Pick one to walk up to it.'); },
     dial(k) { clearTimeout(this._d); this._d = setTimeout(() => { const f = CHANGE[mode] && CHANGE[mode][k]; if (f) { const t2 = f(K[mode][k]); if (t2) say(t2); } }, 420); },
     hoverDial(k) { say(`<b>${'①②③④'[k]} ${MODES.find(m => m.id === mode).knobs[k][0]}.</b> ${DIALS[mode][k]}`, 'hover'); },
-    hi() { chips(ASKS._); say(`Hi. I'm the <b>script supervisor</b>. I know this script by heart. New here? Press <b>?</b> and I'll show you around.`); } };
+    hi() { say(`Hi. I'm the <b>script supervisor</b>. I know this script by heart. Press <b>?</b> for notes and help.`); } };
 })();
 // what the supervisor says when you turn a dial: what changed, in the script, not in the machine
 const CHANGE = {
@@ -772,60 +847,114 @@ const CHANGE = {
   write: [v => `This line is now a <b>${ELEM[v]}</b>.`, null, v => v ? 'Only your line is dark. Everything else steps back.' : null, v => `New pages will be <b>${REVC[v]}</b>.`],
 };
 
-/* ---------- walk me through: a viewfinder on one part, a card that says it simply ---------- */
+
+/* ---------- the desk: the supervisor's notes, opened beside the machine (the machine makes room, nothing is covered) ---------- */
+const learned = new Set((store.get('lb4-learned') || '').split(',').filter(Boolean));
+const DESK = (() => {
+  const root = document.getElementById('desk'), body = root.querySelector('.body'), map = root.querySelector('canvas.map'), mg = map.getContext('2d');
+  root.querySelector('.x').onclick = () => toggle(false);
+  let open = false, pins = [];
+  function toggle(v = !open) { open = v; document.body.classList.toggle('desk', open); SFX.tap(open ? .6 : .2); if (open) fill(); else unhl(); }
+  const esc = t => t;
+  function fill() { if (!open) return; body.scrollTop = 0;
+    if (inRoom) { body.innerHTML = `<section class="here"><span class="lb">you are in</span><h2>the room</h2><p>Six machines. Each shows the same script a different way. Pick the one for what you want to do.</p></section>
+      <section><h4>the machines</h4><ol class="parts">${MODES.map((m, i) => `<li data-go="${m.id}"><span class="pn">${i + 1}</span><div><b>${m.name}</b><span>${WHAT[m.id]}</span></div></li>`).join('')}</ol></section>${KEYS}`;
+      body.querySelectorAll('[data-go]').forEach(li => li.onclick = () => go(li.dataset.go)); return; }
+    const i = MODES.findIndex(x => x.id === mode), P2 = PARTS[mode], ins = INSIGHT[mode](), les = LESSONS[mode];
+    body.innerHTML = `<section class="here"><span class="lb">machine ${i + 1} of 6</span><h2>${mode}</h2><p>${WHAT[mode]}</p></section>
+      <section class="mapw"><div class="mapbox"></div><ol class="parts">${P2.map(([, t, l], j) => `<li data-k="${j}"><span class="pn">${j + 1}</span><div><b>${t}</b><span>${l}</span></div></li>`).join('')}
+        <li data-dials="1"><span class="pn d">⁂</span><div><b>The four dials</b><span>${DIALS[mode].map((d, k) => `${'①②③④'[k]} ${d}`).join(' ')}</span></div></li></ol></section>
+      <section><h4>learn it by doing</h4><button class="lesson${learned.has(mode) ? ' done' : ''}"><span class="lt">${learned.has(mode) ? 'Done. Go again?' : `Learn ${mode} in ${les.length} moves`}</span><span class="pips">${les.map(() => '<i></i>').join('')}</span><span class="go">${learned.has(mode) ? '↻' : '→'}</span></button></section>
+      <section><h4>notes on your script</h4><div class="notes">${ins.map(([t, f], j) => `<div class="note"><p>${t}</p>${f ? `<button data-n="${j}">show me</button>` : ''}</div>`).join('')}</div></section>${KEYS}`;
+    body.querySelector('.mapbox').append(map);
+    body.querySelectorAll('.parts li[data-k]').forEach(li => { const k = P2[+li.dataset.k][0]; li.onpointerenter = () => { hl([k]); SFX.tick(.2 + +li.dataset.k * .1); }; li.onpointerleave = unhl; });
+    const dl = body.querySelector('[data-dials]'); dl.onpointerenter = () => hl(['k0', 'k1', 'k2', 'k3']); dl.onpointerleave = unhl;
+    body.querySelectorAll('.note button').forEach(b => b.onclick = () => { SFX.tap(.4); ins[+b.dataset.n][1](); });
+    body.querySelector('.lesson').onclick = () => TOUR.open(); }
+  const KEYS = `<section><h4>keys</h4><div class="keys"><kbd>esc</kbd><span>the room</span><kbd>1–6</kbd><span>go to a machine</span><kbd>Q W E R</kbd><span>pick a dial</span><kbd>← →</kbd><span>turn it</span><kbd>?</kbd><span>this desk</span><kbd>M</kbd><span>sound</span></div></section>`;
+  let fr = 0;
+  // a live miniature of the machine, numbered like an operator's manual
+  function draw() { if (!open || inRoom || !map.isConnected || fr++ % 2) return; const bw = map.clientWidth, bh = Math.round(bw * H / W); if (!bw) return;
+    if (map.width !== bw * DPR) { map.width = bw * DPR; map.height = bh * DPR; map.style.height = bh + 'px'; }
+    const sc = bw / W; mg.setTransform(DPR, 0, 0, DPR, 0, 0); mg.fillStyle = '#08080a'; mg.fillRect(0, 0, bw, bh); mg.drawImage(cv, 0, 0, bw, bh);
+    mg.save(); mg.scale(sc, sc); if (mode === 'atlas' && P) { const r = stageRect('plate'); mg.drawImage(P.el, r[0] + 8, r[1] + 8, r[2] - 16, r[3] - 16); } if (mode === 'write') paintPage(mg); mg.restore();
+    PARTS[mode].forEach(([k], j) => { const r = stageRect(k); if (!r) return; const x = Math.max(9, Math.min(bw - 9, (r[0] + 10) * sc)), y = Math.max(9, Math.min(bh - 9, (r[1] + 10) * sc)), on = HL && HL.keys.includes(k);
+      if (on) { mg.strokeStyle = '#F0561F'; mg.lineWidth = 1; mg.strokeRect(r[0] * sc, r[1] * sc, r[2] * sc, r[3] * sc); }
+      mg.fillStyle = on ? '#F0561F' : '#0a0a0b'; mg.strokeStyle = '#F0561F'; mg.lineWidth = 1; mg.beginPath(); mg.arc(x, y, 8, 0, 7); mg.fill(); mg.stroke();
+      mg.fillStyle = on ? '#0a0a0b' : '#F0561F'; mg.font = '500 10px "DM Sans"'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(String(j + 1), x, y + .5); }); }
+  return { toggle, fill, draw, get open() { return open; } };
+})();
+
+/* ---------- lessons: each step asks you to do one real thing, and waits for you (or shows you) ---------- */
+const kr = k => () => knobEls[k].getBoundingClientRect(), sr = key => () => { const r = stageRect(key), s = stage.getBoundingClientRect(); return r && { left: s.left + r[0], top: s.top + r[1], width: r[2], height: r[3] }; },
+  el_ = id => () => document.getElementById(id).getBoundingClientRect();
+const LESSONS = {
+  atlas: [{ at: [sr('reels')], t: 'Your script is tape.', p: 'Left reel: what you have <b>written</b>. Right reel: what is <b>left</b>. One ring per scene.' },
+    { at: [kr(0), sr('head')], t: 'Move along it.', p: 'Click dial <b>①</b>, then press <b>→</b> a few times. Watch the tape run through the head.', done: b => K.atlas[0] !== b.a0, show: () => demo(0, K.atlas[0] - 3) },
+    { at: [sr('plate')], t: 'Jump anywhere.', p: 'Click any spoke on the print. Each spoke is a scene.', done: b => K.atlas[0] !== b.a0, show: () => demo(0, 12) },
+    { at: [kr(1), sr('reels')], t: 'Find your rewrites.', p: 'Turn <b>②</b> to <b>revised</b>. Every changed scene lights up.', done: () => K.atlas[1] > 0, show: () => demo(1, 1) },
+    { at: [el_('roomB')], t: 'Six machines, one script.', p: 'Press <b>esc</b> any time to step back and see them all.' }],
+  develop: [{ at: [sr('strings')], t: 'One string per character.', p: 'Left to right is the script. A string is <b>thick</b> where that character is in a scene.' },
+    { at: [sr('names')], t: 'Pick someone.', p: 'Click a name. Their string lights up.', done: b => K.develop[0] !== b.d0, show: () => demo(0, (K.develop[0] + 1) % CAST.length) },
+    { at: [kr(2), sr('strings')], t: 'Who do they meet?', p: 'Turn <b>③</b> to a second character. Lines join every scene they share.', done: () => K.develop[2] > 0 && K.develop[2] - 1 !== K.develop[0], show: () => demo(2, K.develop[0] === 0 ? 2 : 1) },
+    { at: [sr('fret')], t: 'Your scene.', p: 'The orange line is where you are. Turn <b>②</b> to move it.' }],
+  write: [{ at: [sr('page')], t: 'Just write.', p: 'This is a real page, in real screenplay format. Nothing to set up.' },
+    { at: [sr('page')], t: 'Type a line.', p: 'Click the page and type anything.', done: b => pin.textContent.length !== b.len, show: () => { pin.focus(); const l = pin.children[curLine] || pin.lastElementChild; if (l) { l.append(' (new)'); pin.dispatchEvent(new Event('keyup')); } } },
+    { at: [sr('elems')], t: 'Change the kind of line.', p: 'Press <b>Tab</b> on the page, or turn <b>①</b>. Action, name, dialogue.', done: b => K.write[0] !== b.w0, show: () => demo(0, (K.write[0] + 1) % 6) },
+    { at: [sr('carriage')], t: 'Where you are.', p: 'Your place in the whole script, page by page.' }],
+  visuals: [{ at: [sr('grid')], t: 'One picture per scene.', p: 'Lit by time of day. <b>Dark</b> is night, <b>bright</b> is day.' },
+    { at: [kr(1), sr('grid')], t: 'See only the night.', p: 'Turn <b>②</b> to <b>night</b>.', done: () => K.visuals[1] === 2, show: () => demo(1, 2) },
+    { at: [sr('grid')], t: 'Pick a scene.', p: 'Click any lit frame.', done: b => K.visuals[0] !== b.v0, show: () => demo(0, Math.max(0, K.visuals[0] - 5)) },
+    { at: [sr('curve')], t: 'The light of the whole film.', p: 'One line, scene by scene. Low is dark.' }],
+  sequence: [{ at: [sr('viewer')], t: 'Watch it like a film.', p: 'Your scene, with its picture and its sound.' },
+    { at: [kr(1), sr('viewer')], t: 'Play it.', p: 'Turn <b>②</b> to <b>playing</b>. The script runs scene by scene.', done: () => K.sequence[1] === 1, show: () => demo(1, 1) },
+    { at: [kr(3), sr('length')], t: 'Set your target.', p: 'Turn <b>④</b>. Are you over or under?', done: b => K.sequence[3] !== b.s3, show: () => demo(3, (K.sequence[3] + 1) % 4) }],
+  breakdown: [{ at: [sr('strips')], t: 'One strip per scene.', p: 'For planning the shoot. <b>White</b> is day, <b>grey</b> is night.' },
+    { at: [kr(1), sr('strips')], t: 'Group by place.', p: 'Turn <b>②</b> to <b>location</b>. Same place, same day.', done: () => K.breakdown[1] === 1, show: () => demo(1, 1) },
+    { at: [sr('total')], t: 'The shoot, in days.', p: 'How many days this script takes to film.' }],
+};
 const TOUR = (() => {
   const root = document.getElementById('tour'), tc = root.querySelector('canvas'), tg = tc.getContext('2d'), card = root.querySelector('.card'), inner = card.querySelector('.in');
-  const sr = () => stage.getBoundingClientRect(), R = k => () => { const r = REGS[k], s = sr(); return r && [s.left + r[0], s.top + r[1], r[2], r[3]]; },
-    E = (el, p = 6) => () => { const r = (typeof el === 'function' ? el() : el).getBoundingClientRect(); return [r.left - p, r.top - p, r.width + p * 2, r.height + p * 2]; },
-    dials = E(() => rail, -1), rect = e => () => { const r = e.getBoundingClientRect(); return [r.left - 8, r.top - 8, r.width + 16, r.height + 16]; };
-  const DIAL = ['Four dials. Same place in every machine.', 'Click a dial (or press <b>Q W E R</b>), then use the <b>arrow keys</b> to turn it.'];
-  const STEPS = {
-    atlas: [[R('reels'), 'Your script is tape.', 'Left reel: what you have <b>written</b>. Right reel: what is <b>left</b>. Each ring is one scene.'],
-      [R('head'), 'This is where you are.', 'The <b>orange</b> mark is your scene. Click the tape, or turn ①, to move.'],
-      [rect(plateEl), 'Your story, as one picture.', 'Every scene is a spoke. Long scene, long spoke. Click a spoke to jump there.'],
-      [dials, ...DIAL], [E(document.getElementById('roomB')), 'Six machines.', 'Press <b>esc</b> to step back and see them all. Or press <b>1 – 6</b>.']],
-    develop: [[R('strings'), 'One string per character.', 'Left to right is the script. The string is <b>thick</b> where they are in a scene.'],
-      [R('names'), 'Who is who.', 'Click a name to light their string.'],
-      [R('fret'), 'Your scene.', 'The orange line is the scene you are on.'], [dials, ...DIAL]],
-    write: [[rect(pageEl), 'Just write.', 'Click the page and type. It formats itself, like real screenplay software.'],
-      [R('elems'), 'What kind of line.', 'Heading, action, name, dialogue. Press <b>Tab</b> to switch.'],
-      [R('carriage'), 'Where you are.', 'Your place in the whole script, page by page.'], [dials, ...DIAL]],
-    visuals: [[R('grid'), 'One picture per scene.', 'Lit by time of day. <b>Dark</b> is night. <b>Bright</b> is day.'],
-      [R('frame'), 'Your scene.', 'Click any frame to go to that scene.'],
-      [R('curve'), 'The light of the whole film.', 'One line, scene by scene. Low is dark.'], [dials, 'Filter the light.', 'Turn ② to see only night. Turn ③ to see only one character.']],
-    sequence: [[R('viewer'), 'Watch it like a film.', 'The scene you are on, with its picture and its sound.'],
-      [R('time'), 'A page is a minute.', 'This is how far into the film you are.'],
-      [R('length'), 'Too long? Too short?', 'Your running time against the length you want.'], [dials, 'Play it.', 'Turn ② to <b>play</b>. Turn ③ to go faster.']],
-    breakdown: [[R('strips'), 'One strip per scene.', 'For planning the shoot. <b>White</b> is day, <b>grey</b> is night.'],
-      [R('strip'), 'Your scene.', 'The numbers on a strip are who is in it.'],
-      [R('total'), 'The shoot, in days.', 'How many days this script takes to film.'], [dials, ...DIAL]],
-  };
-  let on = false, st = 0, steps = [], hole = null, tgt = null, t0 = 0;
-  const pips = card.querySelector('.pips'), nEl = card.querySelector('.n'), h3 = card.querySelector('h3'), pEl = card.querySelector('p'), nextB = card.querySelector('button');
-  function show(i, first) { st = i; const [, title, body] = steps[i]; const fill = () => { h3.innerHTML = title; pEl.innerHTML = body; nEl.textContent = `${i + 1} of ${steps.length}`; nextB.textContent = i === steps.length - 1 ? 'got it' : 'next'; pips.innerHTML = steps.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join(''); };
-    if (first) fill(); else { inner.classList.add('swap'); setTimeout(() => { fill(); inner.classList.remove('swap'); }, 180); } SFX.tap(.4); }
-  let want = false;
-  function open() { if (!settled()) { want = true; if (inRoom) go(mode); return; } want = false; steps = STEPS[mode]; on = true; root.classList.add('on'); fit2(); hole = null; t0 = performance.now(); show(0, true); SUP.say(`Let me show you <b>${mode}</b>. Use the arrow keys, or click anywhere.`); }
-  function close(quiet) { if (!on) return; on = false; root.classList.remove('on'); if (!quiet) SUP.say('Press <b>?</b> any time and I\'ll walk you through again.'); }
-  const next = () => st < steps.length - 1 ? show(st + 1) : close(), prev = () => st > 0 && show(st - 1);
+  const pips = card.querySelector('.pips'), nEl = card.querySelector('.n'), h3 = card.querySelector('h3'), pEl = card.querySelector('p'), ft = card.querySelector('.ft');
+  let on = false, st = 0, steps = [], holes = null, want = false, base = {}, ok = 0, cx = null, cy = null, lastT = 0, m0 = '';
+  const snap = () => ({ a0: K.atlas[0], d0: K.develop[0], w0: K.write[0], v0: K.visuals[0], s3: K.sequence[3], len: pin.textContent.length });
+  function show(i, first) { st = i; ok = 0; base = snap(); const S2 = steps[i];
+    const fill = () => { h3.innerHTML = S2.t; pEl.innerHTML = S2.p; nEl.textContent = `${i + 1} of ${steps.length}`; pips.innerHTML = steps.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'now' : ''}"></i>`).join('');
+      ft.innerHTML = S2.done ? `<span class="wait"><i></i>your turn</span><span><button class="ghost" data-a="skip">skip</button><button data-a="show">show me</button></span>` : `<span>${i ? '← back' : 'esc to close'}</span><button data-a="next">${i === steps.length - 1 ? 'got it' : 'next'}</button>`;
+      ft.querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'show') S2.show(); else next(); }); card.classList.toggle('do', !!S2.done); card.classList.remove('ok'); };
+    if (first) fill(); else { inner.classList.add('swap'); setTimeout(() => { fill(); inner.classList.remove('swap'); }, 170); } SFX.tap(.4); }
+  function open() { if (!settled()) { want = true; if (inRoom) go(mode); return; } want = false; if (DESK.open) DESK.toggle(false); steps = LESSONS[mode]; m0 = mode; on = true; root.classList.add('on'); fit2(); holes = null; cx = null; show(0, true);
+    SUP.say(`Let's learn <b>${mode}</b>. Do each step on the real machine. I'll wait.`); }
+  function finish() { learned.add(m0); store.set('lb4-learned', [...learned].join(',')); const nx = MODES.find(x => !learned.has(x.id));
+    close(true); SUP.say(nx ? `You've got <b>${m0}</b>. Next, try <b>${nx.name}</b>: press <b>${MODES.indexOf(nx) + 1}</b>.` : `You've learned all six machines. I'm here if you need me: <b>?</b>`); }
+  function close(quiet) { if (!on) return; on = false; root.classList.remove('on'); unhl(); if (!quiet) SUP.say('Press <b>?</b> any time for notes and lessons.'); }
+  const next = () => st < steps.length - 1 ? show(st + 1) : finish(), prev = () => st > 0 && show(st - 1);
   function fit2() { tc.width = innerWidth * DPR; tc.height = innerHeight * DPR; }
   addEventListener('resize', () => on && fit2());
-  root.addEventListener('click', e => { if (!card.contains(e.target)) next(); }); nextB.onclick = next;
-  function key(e) { if (['ArrowRight', 'Enter', ' '].includes(e.key)) { e.preventDefault(); next(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); } else if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); close(); } }
-  function draw() { if (!on) return; const r = steps[st][0](); if (!r) return; tgt = r; hole = hole ? hole.map((v, k) => v + (tgt[k] - v) * .16) : [...tgt];
-    const [x, y, w, h] = hole, a = Math.min(1, (performance.now() - t0) / 350);
-    tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.clearRect(0, 0, innerWidth, innerHeight);
-    tg.fillStyle = `rgba(5,5,6,${(.78 * a).toFixed(3)})`; tg.beginPath(); tg.rect(0, 0, innerWidth, innerHeight); tg.roundRect(x, y, w, h, 10); tg.fill('evenodd');
-    // viewfinder corners, and a faint frame line
-    tg.strokeStyle = 'rgba(232,232,228,.18)'; tg.lineWidth = 1; tg.beginPath(); tg.roundRect(x + .5, y + .5, w - 1, h - 1, 10); tg.stroke();
-    const k = 16; tg.strokeStyle = '#F0561F'; tg.lineWidth = 1.6; tg.beginPath(); [[x - 5, y - 5, 1, 1], [x + w + 5, y - 5, -1, 1], [x - 5, y + h + 5, 1, -1], [x + w + 5, y + h + 5, -1, -1]].forEach(([px, py, sx, sy]) => { tg.moveTo(px + sx * k, py); tg.lineTo(px, py); tg.lineTo(px, py + sy * k); }); tg.stroke();
-    // place the card beside the viewfinder, wherever there is room
-    const cw = 310, ch = card.offsetHeight || 190, m = 34, vw = innerWidth, vh = innerHeight; let cx, cy;
-    if (x + w + m + cw < vw - 16) { cx = x + w + m; cy = y + h / 2 - ch / 2; } else if (x - m - cw > 16) { cx = x - m - cw; cy = y + h / 2 - ch / 2; } else if (y - m - ch > 16) { cx = x + w / 2 - cw / 2; cy = y - m - ch; } else { cx = x + w / 2 - cw / 2; cy = Math.min(vh - ch - 16, y + h + m); }
-    cx = Math.max(16, Math.min(vw - cw - 16, cx)); cy = Math.max(16, Math.min(vh - ch - 16, cy)); card.style.left = cx + 'px'; card.style.top = cy + 'px';
-    // a leader from the card to the part
+  // returns true when the lesson used the key; on a "do it" step the arrows and dial keys go through to the machine
+  function key(e) { const S2 = steps[st];
+    if (e.key === 'Escape') { e.preventDefault(); close(); return true; }
+    if (!S2.done && (e.key === 'ArrowRight' || e.key === 'Enter')) { e.preventDefault(); next(); return true; }
+    if (!S2.done && e.key === 'ArrowLeft') { e.preventDefault(); prev(); return true; }
+    if (e.key === '?') { e.preventDefault(); close(); return true; } return false; }
+  function draw(dt) { if (!on) return; if (mode !== m0) { close(true); return; } const S2 = steps[st];
+    if (S2.done && !ok && S2.done(base)) { ok = performance.now(); card.classList.add('ok'); ft.querySelector('.wait').innerHTML = '<b>✓</b> nice'; SFX.tap(1); setTimeout(() => { if (on && ok) next(); }, 900); }
+    const tg2 = S2.at.map(f => f()).filter(Boolean).map(r => [r.left - 6, r.top - 6, r.width + 12, r.height + 12]); if (!tg2.length) return;
+    const k = 1 - Math.exp(-dt * 11); if (!holes || holes.length !== tg2.length) holes = tg2.map(r => [...r]); else holes = holes.map((h, i) => h.map((v, j) => v + (tg2[i][j] - v) * k));
+    const vw = innerWidth, vh = innerHeight; tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.clearRect(0, 0, vw, vh);
+    tg.fillStyle = 'rgba(5,5,6,.72)'; tg.beginPath(); tg.rect(0, 0, vw, vh); holes.forEach(([x, y, w, h]) => tg.roundRect(x, y, w, h, 10)); tg.fill('evenodd');
+    const pulse = S2.done && !ok ? .5 + .5 * Math.sin(performance.now() / 260) : 1;
+    holes.forEach(([x, y, w, h]) => { tg.strokeStyle = 'rgba(232,232,228,.16)'; tg.lineWidth = 1; tg.beginPath(); tg.roundRect(x + .5, y + .5, w - 1, h - 1, 10); tg.stroke();
+      const c = 14; tg.strokeStyle = ok ? '#E8E8E4' : `rgba(240,86,31,${(.55 + .45 * pulse).toFixed(3)})`; tg.lineWidth = 1.6; tg.beginPath(); [[x - 5, y - 5, 1, 1], [x + w + 5, y - 5, -1, 1], [x - 5, y + h + 5, 1, -1], [x + w + 5, y + h + 5, -1, -1]].forEach(([px, py, sx, sy]) => { tg.moveTo(px + sx * c, py); tg.lineTo(px, py); tg.lineTo(px, py + sy * c); }); tg.stroke(); });
+    // the card goes beside the last target (the part of the machine), placed from the target, not from the moving frame, then follows on a spring
+    const [x, y, w, h] = tg2[tg2.length - 1], cw = 330, ch = card.offsetHeight || 200, m = 30; let tx, ty;
+    const fits = (a, b) => !tg2.some(([rx, ry, rw, rh]) => a < rx + rw + 8 && a + cw > rx - 8 && b < ry + rh + 8 && b + ch > ry - 8);
+    const cand = [[x + w + m, y + h / 2 - ch / 2], [x - m - cw, y + h / 2 - ch / 2], [x + w / 2 - cw / 2, y - m - ch], [x + w / 2 - cw / 2, y + h + m], [vw - cw - 24, 80], [24, 80]].map(([a, b]) => [Math.max(16, Math.min(vw - cw - 16, a)), Math.max(16, Math.min(vh - ch - 16, b))]);
+    [tx, ty] = cand.find(([a, b]) => fits(a, b)) || cand[0];
+    if (cx === null) { cx = tx; cy = ty; } else { const kk = 1 - Math.exp(-dt * 9); cx += (tx - cx) * kk; cy += (ty - cy) * kk; }
+    card.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;
     const ccx = Math.max(cx, Math.min(cx + cw, x + w / 2)), ccy = Math.max(cy, Math.min(cy + ch, y + h / 2)), hx = Math.max(x, Math.min(x + w, ccx)), hy = Math.max(y, Math.min(y + h, ccy));
-    if (Math.hypot(hx - ccx, hy - ccy) > 12) { tg.strokeStyle = 'rgba(240,86,31,.7)'; tg.lineWidth = 1; tg.setLineDash([2, 4]); tg.beginPath(); tg.moveTo(ccx, ccy); tg.lineTo(hx, hy); tg.stroke(); tg.setLineDash([]); tg.fillStyle = '#F0561F'; tg.beginPath(); tg.arc(hx, hy, 3, 0, 7); tg.fill(); } }
+    if (Math.hypot(hx - ccx, hy - ccy) > 14) { tg.strokeStyle = 'rgba(240,86,31,.75)'; tg.lineWidth = 1; tg.setLineDash([2, 4]); tg.beginPath(); tg.moveTo(ccx, ccy); tg.lineTo(hx, hy); tg.stroke(); tg.setLineDash([]); tg.fillStyle = '#F0561F'; tg.beginPath(); tg.arc(hx, hy, 3, 0, 7); tg.fill(); } }
   return { open, close, key, draw, get on() { return on; }, landed() { if (want) open(); }, cancel() { want = false; } };
 })();
 
@@ -875,10 +1004,10 @@ sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SF
 setSound(store.get('lb4-sound') !== '0');
 addEventListener('pointerdown', () => { SFX.unlock(); if (!booting) SFX.ambience(mode); }, { capture: true });
 addEventListener('keydown', e => { SFX.unlock(); if (booting) return;
-  if (TOUR.on) { TOUR.key(e); return; }
-  if (e.key === 'Escape') { e.preventDefault(); if (document.activeElement === pin) pin.blur(); inRoom ? go(mode) : openRoom(); return; }
+  if (TOUR.on && TOUR.key(e)) return;
+  if (e.key === 'Escape') { e.preventDefault(); if (document.activeElement === pin) pin.blur(); else if (DESK.open) DESK.toggle(false); else inRoom ? go(mode) : openRoom(); return; }
   if (document.activeElement === pin) return;
-  if (e.key === '?' || e.key === '/') { e.preventDefault(); TOUR.open(); return; }
+  if (e.key === '?' || e.key === '/') { e.preventDefault(); DESK.toggle(); return; }
   if (/^[1-6]$/.test(e.key)) { go(MODES[+e.key - 1].id); return; }
   if (inRoom) { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 }[e.key]; if (d) { e.preventDefault(); roomHover = Math.max(0, Math.min(5, (roomHover < 0 ? MODES.findIndex(x => x.id === mode) : roomHover) + d)); SFX.tick(.2 + roomHover * .1); }
     if (e.key === 'Enter' && roomHover >= 0) go(MODES[roomHover].id); return; }
@@ -935,7 +1064,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
-  TOUR.draw(); requestAnimationFrame(loop); }
+  drawHL(dt); DESK.draw(); TOUR.draw(dt); requestAnimationFrame(loop); }
 Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => { fit(); new ResizeObserver(fit).observe(stage);
   try { P = createPrint(plateEl); P.state.light = .35; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }
   setMode(mode, true); CAM = { a: focusOf(mode), b: focusOf(mode), e: 1, dur: 1 }; pageEl.style.display = 'block'; plateEl.style.visibility = mode === 'atlas' ? 'visible' : 'hidden'; pageEl.style.visibility = mode === 'write' ? 'visible' : 'hidden'; requestAnimationFrame(loop);

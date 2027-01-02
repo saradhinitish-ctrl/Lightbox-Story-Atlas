@@ -60,3 +60,24 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
   - It says what a dial does when you hover it, and what changed in the script when you turn it (for example, "Mira and Rao are together in 4 scenes. They barely meet.").
   - Its "tell me something" button gives observations worked out from the data.
 - **Walk me through (?).** A viewfinder frames one part of the machine, and a card says what it is in one sentence. Each machine has 4–5 steps. Use the arrows or click to go on, and esc to close.
+
+## Round 5: the supervisor's desk, lessons by doing, machined dials
+
+Research behind it:
+- **Nielsen Norman Group, "Onboarding Tutorials vs. Contextual Help".** Pushed tutorials get skipped and forgotten. Help you pull up when you want it, shown beside the thing it explains, with nothing to memorise, works better.
+- **Usertour, "Product tour best practices 2026".** Tours that wait for you to do each step beat "click next" tours. Let people leave and come back.
+- **Teenage Engineering, OP-1 guide.** A drawing of the device with numbered callouts, and each numbered label matches the control it describes.
+
+What changed:
+- **The desk (? or "notes & help").** A panel opens beside the machine, and the machine shrinks to make room, so nothing is covered. It holds:
+  - the machine's name and its purpose in one sentence;
+  - a live miniature of the machine with numbered pins, like an operator's manual. Hover a numbered part and that part of the real machine is framed;
+  - the four dials in plain words;
+  - "Learn it by doing";
+  - notes on your script, each with **show me**, which turns the dials for you and frames the result;
+  - the keys.
+
+  In the room, the desk lists the six machines.
+- **Lessons.** Each step asks you to do one real thing on the real machine, such as turning ① or clicking a spoke. It waits with "your turn", ticks ✓ when you do it, and moves on. "Show me" does it for you, and "skip" moves on. When you finish, it suggests the next machine, and finished lessons are remembered.
+- **Card movement fixed.** The card is placed from the target, not from the moving frame, and follows on a spring, where two easings used to fight. It never sits on top of what it points at. One step can frame two things at once, such as a dial and the part it moves.
+- **Machined dials.** Each dial has a knurled skirt, a brushed cap lit from above, and a shadow. The rail is a dark brushed panel.

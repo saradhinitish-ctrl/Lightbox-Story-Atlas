@@ -143,5 +143,6 @@ export function createPrint(host) {
   resize();
   const start = () => { if (!raf) raf = requestAnimationFrame(frame); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
   start();
-  return { engrave, select, pick, state, resize, start, stop, el: renderer.domElement };
+  const once = () => { if (!raf) frame(performance.now()); };   // one frame while asleep, for the room's picture of the atlas
+  return { engrave, select, pick, state, resize, start, stop, once, el: renderer.domElement };
 }

@@ -35,6 +35,28 @@ export function createPrint(host) {
   const head = new THREE.CylinderGeometry(.34, .34, .12, 40);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const s = new THREE.Mesh(head, steel); s.position.set(sx * (W / 2 - .65), T + .25 + .06, sz * (H / 2 - .65)); s.castShadow = true; scene.add(s);
     const slot = new THREE.Mesh(new THREE.BoxGeometry(.5, .02, .06), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .8 })); slot.position.copy(s.position); slot.position.y += .065; slot.rotation.y = sx * sz * .7; scene.add(slot); });
+  const ov = document.createElement('canvas'); ov.width = 1024; ov.height = 1320; const ovt = new THREE.CanvasTexture(ov); ovt.colorSpace = THREE.SRGBColorSpace;
+  const over = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: ovt, transparent: true, depthWrite: false, toneMapped: false }));
+  over.rotation.x = -Math.PI / 2; over.position.y = T + .25 + .004; scene.add(over);
+  let geo = null;                                                     // layout of the last engraving, for picking and the overlay
+  function select(f) {                                                // f: fractional scene index, eased by the caller
+    const o = ov.getContext('2d'); o.clearRect(0, 0, 1024, 1320); if (!geo || f == null) { ovt.needsUpdate = true; return; }
+    const i = Math.max(0, Math.min(geo.n - 1, Math.floor(f))), fr = f - i, st = k => geo.A0 + geo.cum[Math.min(geo.n, k)] / geo.tot * geo.SPAN;
+    const a0 = st(i) + (st(i + 1) - st(i)) * fr, a1 = st(i + 1) + (st(i + 2) - st(i + 1)) * fr;
+    o.fillStyle = 'rgba(255,255,255,.07)'; o.beginPath(); o.arc(512, 560, 488, a0, a1); o.arc(512, 560, 66, a1, a0, true); o.closePath(); o.fill();
+    o.strokeStyle = 'rgba(255,255,255,.95)'; o.lineWidth = 3; o.lineCap = 'round';
+    o.beginPath(); o.arc(512, 560, 488, a0, a1); o.stroke(); o.beginPath(); o.arc(512, 560, 66, a0, a1); o.stroke();
+    o.setLineDash([2, 4]); [a0, a1].forEach(a => { o.beginPath(); o.moveTo(512 + Math.cos(a) * 66, 560 + Math.sin(a) * 66); o.lineTo(512 + Math.cos(a) * 488, 560 + Math.sin(a) * 488); o.stroke(); }); o.setLineDash([]);
+    const am = (a0 + a1) / 2; o.fillStyle = 'rgba(255,255,255,.95)'; o.font = '400 34px "Instrument Serif"'; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(String(Math.round(f) + 1), 512 + Math.cos(am) * 508, 560 + Math.sin(am) * 515);
+    ovt.needsUpdate = true;
+  }
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  function pick(cx, cy) {                                              // screen point → scene index, or -1
+    const r = renderer.domElement.getBoundingClientRect(); v2.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera);
+    const hit = ray.intersectObject(over)[0]; if (!hit || !geo) return -1; const x = hit.uv.x * 1024 - 512, y = (1 - hit.uv.y) * 1320 - 560, rr = Math.hypot(x, y);
+    if (rr < 60 || rr > 500) return -1; let a = Math.atan2(y, x); while (a < geo.A0) a += Math.PI * 2; const q = (a - geo.A0) / geo.SPAN * geo.tot;
+    if (q > geo.tot) return -1; let i = 0; while (i < geo.n - 1 && geo.cum[i + 1] <= q) i++; return i;
+  }
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; scene.add(bed);
 
   function engrave(data) {
@@ -47,6 +69,7 @@ export function createPrint(host) {
     // centre: two rings and the act ticks
     groove(3, .8); h.beginPath(); h.arc(cx, cy, 58, 0, 7); h.stroke(); groove(1.4, .6); h.beginPath(); h.arc(cx, cy, 44, 0, 7); h.stroke();
     const tot = data.len.reduce((a, b) => a + b, 0), A0 = -Math.PI / 2, SPAN = Math.PI * 2 * .94;
+    const cum = [0]; data.len.forEach(L => cum.push(cum[cum.length - 1] + L)); geo = { A0, SPAN, tot, cum, n: data.len.length };
     let acc = 0;
     data.len.forEach((L, i) => {
       const a0 = A0 + acc / tot * SPAN, a1 = A0 + (acc + L) / tot * SPAN, am = (a0 + a1) / 2; acc += L;
@@ -67,14 +90,18 @@ export function createPrint(host) {
       data.cast.forEach((who, t) => { if (data.in(i, t)) { groove(2.2, .9); h.beginPath(); h.arc(cx, cy, 440 + t * 11, a0 + .004, a1 - .004); h.stroke(); } });
     });
     data.cast.forEach((_, t) => { groove(.7, .35); h.beginPath(); h.arc(cx, cy, 440 + t * 11, A0, A0 + SPAN); h.stroke(); });
-    // the maker's marks, engraved
-    h.fillStyle = 'rgb(125,125,125)'; h.textAlign = 'center';
-    h.font = '400 64px "Instrument Serif"'; h.fillText(data.title, cx, 1130);
-    h.fillStyle = 'rgb(165,165,165)'; h.font = '400 21px "DM Sans"'; h.fillText(data.sub, cx, 1172);
-    h.textAlign = 'left'; h.font = '400 18px "DM Sans"'; h.fillText(data.left, 60, 1262); h.textAlign = 'right'; h.fillText(data.right, 964, 1262);
-    groove(1.2, .5); h.beginPath(); h.moveTo(60, 1222); h.lineTo(964, 1222); h.stroke(); h.restore();
+    data.cast.forEach((who, t) => { h.save(); h.translate(cx, cy); h.rotate(A0 + SPAN + .014); h.fillStyle = 'rgb(150,150,150)'; h.font = '400 9px "DM Sans"'; h.fillText(who.toLowerCase(), 434 + t * 11, 3); h.restore(); });
+    h.restore();
     // soften the cut edges a touch, as a real graver leaves them
     const tmp = document.createElement('canvas'); tmp.width = PW; tmp.height = PH; const t2 = tmp.getContext('2d'); t2.filter = 'blur(1px)'; t2.drawImage(height, 0, 0); h.clearRect(0, 0, PW, PH); h.drawImage(tmp, 0, 0);
+    h.save(); h.scale(U, U); const cx2 = 512;
+    // the maker's marks, engraved
+    h.fillStyle = 'rgb(125,125,125)'; h.textAlign = 'center';
+    h.font = '400 64px "Instrument Serif"'; h.fillText(data.title, cx2, 1130);
+    h.fillStyle = 'rgb(165,165,165)'; h.font = '400 21px "DM Sans"'; h.fillText(data.sub, cx2, 1172);
+    h.textAlign = 'left'; h.font = '400 18px "DM Sans"'; h.fillText(data.left, 60, 1262); h.textAlign = 'right'; h.fillText(data.right, 964, 1262);
+    groove(1.2, .5); h.beginPath(); h.moveTo(60, 1222); h.lineTo(964, 1222); h.stroke();
+    h.restore();
 
     // colour: brushed steel, grooves darker; today's cuts filled with enamel
     const hd = h.getImageData(0, 0, PW, PH).data, cimg = c.createImageData(PW, PH), rimg = r.createImageData(PW, PH), nimg = normal.getContext('2d').createImageData(PW, PH);
@@ -96,18 +123,18 @@ export function createPrint(host) {
     c.restore(); r.restore(); map.needsUpdate = nmap.needsUpdate = rmap.needsUpdate = true;
   }
 
-  const state = { light: .35 };
+  const state = { light: .35, power: 0 };
   function resize() { const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
     const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max((H / 2 + .9) / th, (W / 2 + .9) / th / camera.aspect); camera.position.set(0, d * .985, d * .17); camera.lookAt(0, 0, .2); }
   new ResizeObserver(resize).observe(host);
   let raf = 0; const t0 = performance.now(); 
   function frame(now) {
     const a = -2.6 + state.light * 2.2 + Math.sin((now - t0) / 7000) * .03;                  // the light swings across the plate; it stays low, raking
-    key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = 2.6 + state.light;
+    key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = (2.6 + state.light) * state.power; scene.environmentIntensity = .35 * (.12 + .88 * state.power);
     renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);
   }
   resize();
   const start = () => { if (!raf) raf = requestAnimationFrame(frame); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
   start();
-  return { engrave, state, resize, start, stop, el: renderer.domElement };
+  return { engrave, select, pick, state, resize, start, stop, el: renderer.domElement };
 }

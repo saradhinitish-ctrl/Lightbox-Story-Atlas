@@ -23,6 +23,21 @@ nav button:hover{color:var(--line)}
 nav button.on{color:var(--bg);background:var(--line)}
 nav button b{font:400 10px "DM Mono";opacity:.55;margin-right:6px}
 .work{margin-left:auto;color:var(--dim);font-size:12px}
+#snd{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px;padding:6px 8px;margin-left:10px}
+#snd:hover{color:var(--line)}
+#snd svg{width:16px;height:12px}
+#power{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;cursor:pointer;transition:opacity .6s}
+#power.off{opacity:0;pointer-events:none}
+#power .in{text-align:center}
+#power .m{font:400 46px/1 "Instrument Serif";letter-spacing:-.01em}
+#power .m i{font-style:normal;color:var(--sig)}
+#power .s{margin-top:18px;color:var(--dim);font-size:12.5px}
+#power .led{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sig);margin-right:9px;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+header,footer{transition:opacity .5s}
+body.booting header,body.booting footer{opacity:0}
+main canvas.draw{cursor:default}
+#plate{transition:opacity .5s}
 .work em{font:italic 400 17px "Instrument Serif";color:var(--line);margin-right:10px}
 main{position:relative;overflow:hidden}
 main canvas.draw{position:absolute;inset:0;width:100%;height:100%}
@@ -34,25 +49,33 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 .cap{width:58px;height:58px;border-radius:50%;position:relative;border:1px solid #5a5a5e;background:
   repeating-conic-gradient(from 0deg,#1b1b1d 0 3deg,#151517 3deg 6deg)}
 .cap::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#101012;border:1px solid #333337}
-.cap i{position:absolute;left:50%;top:6px;width:2px;height:17px;margin-left:-1px;background:var(--line);transform-origin:50% 23px;border-radius:1px}
-.cap u{position:absolute;inset:-7px;border-radius:50%;text-decoration:none}
+.cap i{position:absolute;left:50%;top:6px;width:2px;height:17px;margin-left:-1px;background:var(--line);transform-origin:50% 23px;border-radius:1px;transition:transform .22s cubic-bezier(.3,1.7,.45,1)}
+.knob svg{position:absolute;inset:-9px;width:76px;height:76px;pointer-events:none}
+.knob:hover .cap,.knob.drag .cap{border-color:#8a8a8e}
+.knob .v{transition:opacity .15s}
+.cap u{display:none}
 .knob .n{font:400 10px "DM Mono";color:var(--dim)}
-.knob .p{font-size:12.5px;margin:2px 0 1px}
+.knob .p{font-size:12.5px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.knob>div:last-child{min-width:0}
+@media (max-width:1400px){.knob{grid-template-columns:58px 1fr;gap:12px;padding:0 16px}.knob .p{font-size:11.5px}.hint{font-size:11px}}
 .knob .v{font:400 26px/1 "Instrument Serif"}
 .knob .v small{font:400 11px "DM Sans";color:var(--dim);margin-left:6px}
 .hint{padding:16px 22px;color:var(--dim);font-size:11.5px;line-height:1.55;display:flex;flex-direction:column;justify-content:center}
 .hint b{color:var(--line);font-weight:500}
 /* write mode: the page */
-#page{position:absolute;left:50%;top:26px;bottom:44px;width:640px;margin-left:-320px;background:#F6F6F3;color:#141414;overflow:hidden;display:none;
+#page{transition:transform .28s cubic-bezier(.2,.8,.2,1),background-color .4s;position:absolute;left:50%;top:26px;bottom:44px;width:640px;margin-left:-320px;background:#F6F6F3;color:#141414;overflow:hidden;display:none;
   box-shadow:0 1px 0 #fff inset,0 30px 60px -20px #000}
 #page .in{padding:70px 64px 0 118px;font:400 14.6px/17.5px "Courier Prime",monospace;white-space:pre-wrap;outline:none}
-#page .in div{min-height:17.5px}
+#page .in div{min-height:17.5px;transition:background .2s,color .25s}
 #page .sh{font-weight:700;margin-top:17.5px}
 #page .ac{margin-top:17.5px;max-width:438px}
 #page .ch{margin:17.5px 0 0 180px}
 #page .pa{margin-left:130px;max-width:190px}
 #page .di{margin-left:88px;max-width:262px}
-#page .cur{background:linear-gradient(transparent 80%,#F0561F33 80%)}
+#page .tr{margin:17.5px 0 0 380px}
+#page .cur{position:relative}
+#page .cur::before{content:"";position:absolute;left:calc(-1 * var(--m, 0px) - 34px);top:8px;width:16px;height:1.5px;background:#F0561F}
+#page .ch{--m:180px}#page .pa{--m:130px}#page .di{--m:88px}#page .tr{--m:380px}
 #page .pn{position:absolute;right:64px;top:36px;font:400 14.6px "Courier Prime"}
 #page .fold{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#00000008,transparent 4%,transparent 96%,#00000008)}
 #page.focus .in div:not(.cur){color:#b7b7b3}
@@ -60,11 +83,13 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 </style>
 </head>
 <body>
+<div id="power"><div class="in"><div class="m">lightbox<i>.</i></div><div class="s"><span class="led"></span>press any key to power on</div></div></div>
 <div id="app">
 <header>
   <div class="mark">lightbox<i>.</i></div>
   <nav id="nav"></nav>
   <div class="work"><em>The Archive</em>draft 3 · blue pages · <span id="dayl"></span></div>
+  <button id="snd" title="sound (m)"><svg viewBox="0 0 16 12"><path d="M1 4h3l4-3v10L4 8H1z" fill="none" stroke="currentColor"/><path id="sndw" d="M11 3.5q2 2.5 0 5M13 1.5q3.5 4.5 0 9" fill="none" stroke="currentColor"/></svg><span>sound</span></button>
 </header>
 <main id="stage">
   <canvas class="draw" id="cv"></canvas>
@@ -76,6 +101,7 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 <script type="importmap">{"imports":{"three":"../lb2/lib/three.module.min.js"}}</script>
 <script type="module">
 import { createPrint } from './print3d.js';
+import * as SFX from './sound.js';
 
 /* ---------- the story, as data (sample; not a real script) ---------- */
 const Q = new URLSearchParams(location.search);
@@ -133,14 +159,18 @@ const nav = document.getElementById('nav'), rail = document.getElementById('rail
 MODES.forEach((m, i) => { const b = document.createElement('button'); b.innerHTML = `<b>${i + 1}</b>${m.name}`; b.onclick = () => setMode(m.id); b.dataset.m = m.id; nav.append(b); });
 const knobEls = [0, 1, 2, 3].map(k => {
   const d = document.createElement('div'); d.className = 'knob'; d.tabIndex = 0;
-  d.innerHTML = `<div class="cap"><u></u><i></i></div><div><div class="n">${'①②③④'[k]}</div><div class="p"></div><div class="v"></div></div>`;
+  const ticks = Array.from({ length: 25 }, (_, j) => { const a = (-135 + j * 11.25 - 90) * Math.PI / 180, r0 = j % 6 === 0 ? 31.5 : 33, r1 = 36.5;
+    return `<line x1="${38 + Math.cos(a) * r0}" y1="${38 + Math.sin(a) * r0}" x2="${38 + Math.cos(a) * r1}" y2="${38 + Math.sin(a) * r1}"/>`; }).join('');
+  d.innerHTML = `<div class="cap"><svg viewBox="0 0 76 76" stroke-width="1.2" stroke-linecap="round">${ticks}</svg><i></i></div><div><div class="n">${'①②③④'[k]}</div><div class="p"></div><div class="v"></div></div>`;
   let y0 = 0, v0 = 0;
-  d.onpointerdown = e => { y0 = e.clientY; v0 = K[mode][k]; d.setPointerCapture(e.pointerId); d.onpointermove = e => set(k, v0 + Math.round((y0 - e.clientY) / 6) * RANGE[mode][k][2]); };
-  d.onpointerup = () => d.onpointermove = null;
+  d.onpointerdown = e => { y0 = e.clientY; v0 = K[mode][k]; d.classList.add('drag'); d.setPointerCapture(e.pointerId); d.onpointermove = e => set(k, v0 + Math.round((y0 - e.clientY) / 6) * RANGE[mode][k][2]); };
+  d.onpointerup = () => { d.onpointermove = null; d.classList.remove('drag'); };
+  d.onpointerenter = () => hoverK = k; d.onpointerleave = () => { if (hoverK === k) hoverK = -1; };
   d.onwheel = e => { e.preventDefault(); set(k, K[mode][k] + Math.sign(-e.deltaY) * RANGE[mode][k][2]); };
   d.onkeydown = e => { const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); set(k, K[mode][k] + s * RANGE[mode][k][2]); } };
   rail.append(d); return d;
 });
+let hoverK = -1;
 const hint = document.createElement('div'); hint.className = 'hint'; rail.append(hint);
 const HINTS = {
   atlas: '<b>The tape is the script.</b> Each wrap on the left reel is one written scene, thick as its pages. The plate is engraved from the same scenes: one spoke each, one cut per line, a dot where someone speaks.',
@@ -150,11 +180,19 @@ const HINTS = {
   sequence: '<b>Flatbed.</b> Picture on the upper plates, sound below, one prism. Shuttle moves both; sync slips the sound against the picture.',
   breakdown: '<b>Stripboard.</b> One strip per scene: white day interior, grey night, black day breaks. No colours needed to read it.',
 };
-function set(k, v) { const [a, b] = RANGE[mode][k]; v = Math.max(a, Math.min(b, +(+v).toFixed(3))); if (v === K[mode][k]) return; K[mode][k] = v; onKnob(k); paintKnobs(); }
+const SK = { atlas: 0, develop: 1, visuals: 0, sequence: 0, breakdown: 0 };
+let CUR = WRITTEN - 1, curF = CUR;
+function set(k, v) { const [a, b] = RANGE[mode][k], raw = +v; v = Math.max(a, Math.min(b, +raw.toFixed(3)));
+  if (v === K[mode][k]) { if (raw !== v) SFX.stop(); return; }
+  const old = K[mode][k]; K[mode][k] = v; if (k === SK[mode]) CUR = v;
+  if (k === SK[mode] && (mode === 'atlas' || mode === 'sequence')) { SFX.scrub(Math.abs(v - old)); SFX.tick((v - a) / (b - a)); } else SFX.tick((v - a) / (b - a));
+  onKnob(k, old); paintKnobs(); }
+let sweep = 1;
 function paintKnobs() {
   const M = MODES.find(m => m.id === mode);
-  knobEls.forEach((d, k) => { const [a, b] = RANGE[mode][k], t = (K[mode][k] - a) / (b - a || 1);
-    d.querySelector('i').style.transform = `rotate(${-135 + t * 270}deg)`; d.querySelector('.p').textContent = `${M.knobs[k][0]} · ${M.knobs[k][1]}`; d.querySelector('.v').innerHTML = fmt(mode, k, K[mode][k]); });
+  knobEls.forEach((d, k) => { const [a, b] = RANGE[mode][k], t = (K[mode][k] - a) / (b - a || 1) * sweep;
+    d.querySelector('i').style.transform = `rotate(${-135 + t * 270}deg)`;
+    d.querySelectorAll('line').forEach((l, j) => l.setAttribute('stroke', j / 24 <= t + .001 ? (j / 24 > t - .045 ? '#F0561F' : '#CFCFCB') : '#3a3a3e')); d.querySelector('.p').textContent = `${M.knobs[k][0]} · ${M.knobs[k][1]}`; d.querySelector('.v').innerHTML = fmt(mode, k, K[mode][k]); });
   hint.innerHTML = HINTS[mode];
 }
 
@@ -167,12 +205,15 @@ const ln = (x0, y0, x1, y1, c = C.line, w = 1) => { g.strokeStyle = c; g.lineWid
 const circ = (x, y, r, c = C.line, w = 1, fill) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (c) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } };
 const txt = (s, x, y, { f = '400 11px "DM Sans"', c = C.dim, a = 'left', b = 'alphabetic' } = {}) => { g.font = f; g.fillStyle = c; g.textAlign = a; g.textBaseline = b; g.fillText(s, x, y); };
 const numl = (n, label, x, y) => { num(n, x, y); txt(label, x + 14, y + 4, { c: C.dim }); };
-const num = (n, x, y) => { circ(x, y, 8, C.sig, 1, C.bg); txt('①②③④'[n], x, y + .5, { f: '400 12px "DM Sans"', c: C.sig, a: 'center', b: 'middle' }); };
+const num = (n, x, y) => { if (n === hoverK) { const ph = (t * 1.4) % 1; circ(x, y, 8 + ph * 14, `rgba(240,86,31,${(1 - ph) * .8})`, 1); } circ(x, y, 8, C.sig, 1, C.bg); txt('①②③④'[n], x, y + .5, { f: '400 12px "DM Sans"', c: C.sig, a: 'center', b: 'middle' }); };
 
-let t = 0, spin = 0, pluck = 0;
+let t = 0, spin = 0, pluck = 0, HITS = [];
+const hit = (x, y, w, h, fn) => HITS.push({ x, y, w, h, fn });
+const selScene = i => () => { if (SK[mode] == null) return; set(SK[mode], i); SFX.tap(); };
+const lerpPos = (f, at) => { const i = Math.floor(f), fr = f - i, p0 = at(Math.max(0, i)), p1 = at(Math.min(N - 1, i + 1)); return p0.map((v, k) => v + (p1[k] - v) * fr); };
 /* ATLAS: the tape transport. Left reel = written script (take-up); right reel = what's left to write. */
 function atlas() {
-  const w = W * .44, cy = H * .47, R0 = Math.min(w * .2, H * .26), hub = R0 * .22, cur = K.atlas[0];
+  const w = W * .44, R0 = Math.min(w * .2, (H - 250) / 2.75), cy = Math.max(R0 + 50, (H - R0 * 2.75 - 190) / 2 + R0 + 40), hub = R0 * .22, cur = K.atlas[0];
   const L = { x: w * .27, y: cy - R0 * .05 }, Rr = { x: w * .74, y: cy - R0 * .05 };
   const tot = S.reduce((a, s) => a + s.len, 0), wr = S.slice(0, WRITTEN).reduce((a, s) => a + s.len, 0);
   const rFull = R0 * .93, rad = f => Math.sqrt(hub * hub * 1.6 + (rFull * rFull - hub * hub * 1.6) * f);
@@ -196,10 +237,10 @@ function atlas() {
   g.arc(G1.x, G1.y, 9, Math.PI, Math.PI / 2, true); g.lineTo(G2.x, G1.y + 9); g.arc(G2.x, G2.y, 9, Math.PI / 2, 0, true); g.lineTo(Rr.x + rR, Rr.y); g.stroke();
   circ(G1.x, G1.y, 9, C.dim); circ(G2.x, G2.y, 9, C.dim); circ(G1.x, G1.y, 2, C.dim); circ(G2.x, G2.y, 2, C.dim);
   // scenes printed on the tape, moving through the head
-  const ty = G1.y + 9, px = 3.4, xs = x => HEAD.x + (x - pages(cur) * 8 - S[cur].len / 2) * px;
+  const ty = G1.y + 9, px = 3.4, fi = Math.floor(curF), ff = curF - fi, off = pages(fi) * 8 + S[fi].len / 2 + ff * (S[fi].len + (S[Math.min(N - 1, fi + 1)].len - S[fi].len) / 2), xs = x => HEAD.x + (x - off) * px;
   g.save(); g.beginPath(); g.rect(G1.x + 12, ty - 20, G2.x - G1.x - 24, 60); g.clip();
   for (let i = 0; i < N; i++) { const x0 = xs(pages(i) * 8), x1 = xs(pages(i) * 8 + S[i].len); if (x1 < 0 || x0 > w) continue;
-    const on = i === cur, wrt = i < WRITTEN; ln(x0, ty - 7, x0, ty + 7, wrt ? C.line : C.mid, 1);
+    const on = i === cur, wrt = i < WRITTEN; ln(x0, ty - 7, x0, ty + 7, wrt ? C.line : C.mid, 1); hit(Math.max(x0, G1.x + 12), ty - 22, Math.min(x1, G2.x - 12) - Math.max(x0, G1.x + 12), 36, selScene(i));
     if (wrt) for (let x = x0 + 3; x < x1 - 2; x += 2.6) ln(x, ty - 2, x, ty + 2, on ? C.sig : '#67676b', 1);
     if (x1 - x0 > 16 || on) txt(String(i + 1), x0 + 3, ty - 10, { f: '400 9px "DM Mono"', c: on ? C.sig : (wrt ? C.dim : C.mid) }); }
   g.restore();
@@ -228,7 +269,8 @@ function develop() {
   const a0 = act ? ACTS[act - 1] : 0, a1 = act ? (ACTS[act] ?? N) : N;
   // frets: act lines and scene ticks
   ACTS.forEach((a, k) => { const x = sx(a) - S[a].len / 16 / pages(N) * (x1 - x0); ln(x, top - 30, x, H - 40, C.mid); txt(['I', 'IIa', 'IIb', 'III'][k], x + 6, top - 20, { f: 'italic 400 15px "Instrument Serif"', c: C.dim }); });
-  for (let i = 0; i < N; i++) ln(sx(i), H - 46, sx(i), H - (i < WRITTEN ? 40 : 43), i === cur ? C.sig : C.mid);
+  for (let i = 0; i < N; i++) { ln(sx(i), H - 46, sx(i), H - (i < WRITTEN ? 40 : 43), i === cur ? C.sig : C.mid); const hw = (sx(Math.min(N - 1, i + 1)) - sx(Math.max(0, i - 1))) / 4 || 6; hit(sx(i) - hw, top - 10, hw * 2, H - top - 30, selScene(i)); }
+  const fx = lerpPos(curF, i => [sx(i)])[0]; ln(fx, top - 6, fx, H - 46, 'rgba(240,86,31,.35)', 1);
   // bridge + nut
   ln(x0, top - 14, x0, H - 56, C.line, 2); ln(x1, top - 14, x1, H - 56, C.line, 2);
   const yOf = (c, i) => { let y = 0; // pulled toward the strings it clashes with in this scene
@@ -237,9 +279,9 @@ function develop() {
   CAST.forEach((name, c) => {
     const y = top + c * gap, on = c === who;
     // tuning peg + name
-    circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim);
+    circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, K.develop[2]); } else set(0, c); });
     txt(name.toLowerCase(), x0 - 44, y + 4, { a: 'right', c: on ? C.line : C.dim, f: '400 13px "DM Sans"' });
-    const amp = on ? Math.sin(t * 38) * 6 * Math.exp(-pluck * 2.2) : 0;
+    const amp = on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0;
     g.lineWidth = 1; g.strokeStyle = on ? C.line : '#9a9a9d'; g.beginPath(); g.moveTo(x0, y);
     const pts = [[x0, y]]; for (let i = 0; i < N; i++) { const x = sx(i); pts.push([x, (i >= a0 && i < a1 ? yOf(c, i) : y) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0))]); } pts.push([x1, y]);
     for (let k = 1; k < pts.length - 1; k++) { const mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2; g.quadraticCurveTo(pts[k][0], pts[k][1], mx, my); }
@@ -254,7 +296,7 @@ function develop() {
   // the unwritten stretch is bare string
   const xw = sx(WRITTEN - 1) + 10; g.fillStyle = '#0A0A0BAA'; g.fillRect(xw, top - 10, x1 - xw - 2, H - top - 60);
   txt('not yet written', (xw + x1) / 2, H - 60, { a: 'center', f: 'italic 400 15px "Instrument Serif"', c: C.mid });
-  num(0, x0 - 26, top + who * gap - 22); num(1, sx(cur), H - 60); num(2, x1 + 22, top - 24); num(3, x0 + 20, top - 44);
+  num(0, x0 - 26, top + who * gap - 22); num(1, fx, H - 60); num(2, x1 + 22, top - 24); num(3, x0 + 20, top - 44);
   txt(`scene ${cur + 1} · ${S[cur].head}`, x0, H - 14, { f: '400 12px "Courier Prime"', c: C.line });
 }
 
@@ -319,11 +361,12 @@ function visuals() {
     g.globalAlpha = inAct ? 1 : .25;
     if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct);
     } else { g.strokeStyle = C.faint; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
-    if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 3, y - 3, fw + 6, fh + 6); }
+    hit(x, y, fw, fh, selScene(i));
     txt(String(i + 1), x, y + fh + 13, { f: '400 9px "DM Mono"', c: i === cur ? C.sig : C.mid });
     if (ACTS.includes(i)) txt(['I', 'IIa', 'IIb', 'III'][ACTS.indexOf(i)], x + fw - 2, y + fh + 14, { a: 'right', f: 'italic 400 13px "Instrument Serif"', c: C.dim });
     g.globalAlpha = 1;
   }
+  { const [qx, qy] = lerpPos(curF, i => [pad + (i % cols) * (fw + 8), y0 + Math.floor(i / cols) * (fh + 30)]); g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(qx - 3, qy - 3, fw + 6, fh + 6); }
   // value curve: brightness through the film, like Lasseter's read of Toy Story
   const cy = y0 + rows * (fh + 30) + 50; ln(pad, cy, W - pad, cy, C.faint);
   g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath();
@@ -336,7 +379,7 @@ function visuals() {
 
 /* SEQUENCE: flatbed, seen from above */
 function sequence() {
-  const [cur, sync, fps, trim] = K.sequence, cx = W / 2, R = Math.min(W * .095, H * .19), f = pages(cur + 1) / pages(N);
+  const [cur, sync, fps, trim] = K.sequence, cx = W / 2, R = Math.min(W * .095, H * .19), f = lerpPos(curF, i => [pages(i + 1)])[0] / pages(N);
   const PL = [[W * .16, 34 + R, f, 'picture · cut'], [W * .84, 34 + R, 1 - f, 'picture · uncut'], [W * .16, H - 30 - R, f, 'sound · cut'], [W * .84, H - 30 - R, 1 - f, 'sound · uncut']];
   const rrOf = q => R * .18 + R * .8 * Math.sqrt(.03 + q * .97);
   PL.forEach(([x, y, q, name], k) => { circ(x, y, R + 6, C.mid); const rr = rrOf(q), dir = k % 2 ? -1 : 1;
@@ -366,22 +409,25 @@ function sequence() {
 }
 
 /* BREAKDOWN: stripboard */
+const BX = {}, BXT = {}; let ease = 1;
 function breakdown() {
   const [cur, order, days, who] = K.breakdown, idx = [...Array(N).keys()];
   if (order) idx.sort((a, b) => S[a].head.split(' – ')[0].localeCompare(S[b].head.split(' – ')[0]) || a - b);
   const x0 = 60, top = 60, bh = H - 120; let x = x0, day = 1, acc = 0; const sw = Math.max(10, (W - x0 * 2 - 30 * 8) / N);
   const shade = s => s.tod === 'NIGHT' ? (s.ext ? '#4a4a4e' : '#2f2f33') : (s.ext ? '#cfcfca' : '#EDEDEA');
-  idx.forEach((i, n) => { const s = S[i], dim = who && !s.cast[who - 1];
+  let settle = 0; idx.forEach(i => { if (BX[i] != null) settle = Math.max(settle, Math.abs((BX[i] ?? 0) - (BXT[i] ?? 0))); }); const dbA = Math.max(0, 1 - settle / 30);
+  const SXT = {}; idx.forEach((i, n) => { const s = S[i], dim = who && !s.cast[who - 1];
+    SXT[i] = x; BXT[i] = x; BX[i] = BX[i] == null ? x : BX[i] + (x - BX[i]) * ease; const xr = x; x = BX[i];
     g.globalAlpha = dim ? .18 : 1; g.fillStyle = shade(s); g.fillRect(x, top, sw - 2, bh);
     const ink = s.tod === 'NIGHT' ? '#EDEDEA' : '#141414';
     g.save(); g.translate(x + sw / 2 + 3, top + bh - 12); g.rotate(-Math.PI / 2); txt(`${String(i + 1).padStart(2, '0')}  ${s.head}`, 0, 0, { f: '400 10.5px "Courier Prime"', c: ink }); g.restore();
     txt(`${s.len}/8`, x + sw / 2 - 1, top + 16, { a: 'center', f: '400 9px "DM Mono"', c: ink });
     s.cast.forEach((c, k) => { if (c) circ(x + sw / 2 - 1, top + 30 + k * 9, 2.4, null, 1, ink); });
     if (i >= WRITTEN) { g.fillStyle = '#0A0A0B99'; g.fillRect(x, top, sw - 2, bh); }
-    if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); }
-    g.globalAlpha = 1; x += sw; acc += s.len;
-    if (days && acc >= 64 && n < N - 1) { g.fillStyle = '#000'; g.fillRect(x, top - 14, 22, bh + 28); g.strokeStyle = C.mid; g.strokeRect(x + .5, top - 13.5, 21, bh + 27);
-      g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; }
+    hit(x, top, sw - 2, bh, selScene(i)); if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); }
+    g.globalAlpha = 1; x = xr + sw; acc += s.len;
+    if (days && acc >= 64 && n < N - 1) { g.globalAlpha = dbA; g.fillStyle = '#000'; g.fillRect(x, top - 14, 22, bh + 28); g.strokeStyle = C.mid; g.strokeRect(x + .5, top - 13.5, 21, bh + 27);
+      g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; g.globalAlpha = 1; }
   });
   txt(`${day} shoot days · ${pages(N).toFixed(0)} pp · cast ${CAST.map((c, k) => `${k + 1} ${c.toLowerCase()}`).join('  ')}`, x0, H - 30, { c: C.line });
   numl(1, 'order', W - 330, 26); numl(2, 'day breaks', W - 250, 26); numl(3, 'cast', W - 150, 26); txt('stripboard', x0, 30, { f: 'italic 400 22px "Instrument Serif"', c: C.line });
@@ -393,22 +439,81 @@ const plateEl = document.getElementById('plate'); let P = null;
 function engrave() { const d = K.atlas[2], w = Math.max(1, Math.min(N, Math.round(N * Math.min(1, d / 117))));
   P.engrave({ len: S.map(s => s.len), written: w, acts: ACTS, lines: i => S[i].lines, rev: i => S[i].rev, cast: K.atlas[3] ? [CAST[K.atlas[3] - 1]] : CAST, in: (i, t) => S[i].cast[K.atlas[3] ? K.atlas[3] - 1 : t],
     title: 'The Archive', sub: `${w} of ${N} scenes  ·  ${pages(w).toFixed(0)} pages  ·  day ${d}`, left: 'draft 3  ·  blue pages', right: `story print no. ${String(d).padStart(3, '0')}` }); }
-function onKnob(k) { if (mode === 'atlas' && P) { if (k === 1) P.state.light = K.atlas[1]; if (k === 2 || k === 3) engrave(); } if (mode === 'develop' && k === 0) pluck = 0; }
+let engraveT = 0;
+function onKnob(k, old) {
+  if (mode === 'atlas' && P) { if (k === 1) P.state.light = K.atlas[1];
+    if (k === 2) { clearTimeout(engraveT); engraveT = setTimeout(() => { engrave(); SFX.engrave(); }, 150); }
+    if (k === 3) engrave(); }
+  if (mode === 'develop' && k === 0) { pluck = 0; SFX.pluck(K.develop[0], K.develop[2]); }
+  if (mode === 'develop' && k === 2 && Math.abs(K.develop[2] - old) > .001) { pluck = .5; }
+  if (mode === 'sequence' && k === 2) SFX.motorRun(K.sequence[2]);
+  if (mode === 'write' && k === 0) setLineKind(ELEM_K[K.write[0]]);
+}
 
-function setMode(m) { mode = m; history.replaceState(null, '', `?m=${m}${Q.get('day') ? '&day=' + DAY : ''}`);
+/* ---------- write: real screenplay keys ---------- */
+const ELEM_K = ['sh', 'ac', 'ch', 'pa', 'di', 'tr'], NEXT = { sh: 'ac', ac: 'ac', ch: 'di', pa: 'di', di: 'ac', tr: 'sh' };
+function lineEl() { const s = getSelection().anchorNode; return s && (s.nodeType === 1 ? s : s.parentElement).closest('#pin > div'); }
+function setLineKind(k) { const el = pin.children[curLine]; if (el) { el.className = k; markCur(); } }
+pin.addEventListener('keydown', e => {
+  const el = lineEl(); if (!el) return;
+  if (e.key === 'Enter') { e.preventDefault(); const n = document.createElement('div'); n.className = NEXT[el.className.split(' ')[0]] || 'ac'; n.innerHTML = '<br>'; el.after(n);
+    const r = document.createRange(); r.setStart(n, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); SFX.tap(-1); pin.dispatchEvent(new Event('keyup')); }
+  if (e.key === 'Tab') { e.preventDefault(); const i = (ELEM_K.indexOf(el.className.split(' ')[0]) + (e.shiftKey ? 5 : 1)) % 6; el.className = ELEM_K[i]; curLine = [...pin.children].indexOf(el); K.write[0] = i; SFX.tick(i / 5); paintKnobs(); markCur(); }
+  if (e.altKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); el.className = ELEM_K[+e.code.slice(5) - 1]; curLine = [...pin.children].indexOf(el); K.write[0] = +e.code.slice(5) - 1; SFX.tick(K.write[0] / 5); paintKnobs(); markCur(); }
+});
+
+/* ---------- modes, reveal, sound toggle ---------- */
+let reveal = 1, revealDur = .5;
+function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(null, '', `?m=${m}${Q.get('day') ? '&day=' + DAY : ''}${Q.get('power') ? '&power=' + Q.get('power') : ''}`);
+  if (SK[m] != null) K[m][SK[m]] = CUR;
   nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   plateEl.style.display = m === 'atlas' ? '' : 'none'; pageEl.style.display = m === 'write' ? 'block' : 'none';
-  if (P) (m === 'atlas' ? P.start() : P.stop()); if (m === 'write') markCur(); if (m === 'develop') pluck = 0; paintKnobs(); }
-addEventListener('keydown', e => { if (document.activeElement === pin) { if (e.altKey && /^[1-6]$/.test(e.key)) { e.preventDefault(); set(0, +e.key - 1); } return; }
+  plateEl.style.opacity = 0; pageEl.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { plateEl.style.opacity = 1; pageEl.style.opacity = 1; }));
+  if (P) (m === 'atlas' ? P.start() : P.stop()); if (m === 'write') markCur(); if (m === 'develop') pluck = 0;
+  if (m === 'breakdown' && prev !== 'breakdown') for (const k in BX) delete BX[k];
+  if (!quiet) { reveal = 0; revealDur = .5; SFX.mode(); if (m === 'write') SFX.page(); }
+  SFX.motorRun(m === 'sequence' ? K.sequence[2] : 0); lastSel = -1; paintKnobs(); }
+const sndBtn = document.getElementById('snd'), sndW = document.getElementById('sndw');
+function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; localStorage.setItem('lb4-sound', v ? '1' : '0'); }
+sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SFX.tap(); };
+setSound(localStorage.getItem('lb4-sound') !== '0');
+addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
+addEventListener('keydown', e => { SFX.unlock(); if (document.activeElement === pin || booting) return;
   if (/^[1-6]$/.test(e.key)) setMode(MODES[+e.key - 1].id);
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') set(mode === 'develop' ? 1 : 0, K[mode][mode === 'develop' ? 1 : 0] + (e.key === 'ArrowRight' ? 1 : -1)); });
+  if (e.key === 'm') setSound(!SFX.isOn());
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = SK[mode] ?? 0; set(k, K[mode][k] + (e.key === 'ArrowRight' ? 1 : -1) * RANGE[mode][k][2]); } });
 
-let last = performance.now();
+/* ---------- direct manipulation on the drawing and the plate ---------- */
+const hitAt = (x, y) => { for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); cv.style.cursor = hitAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : 'default'; });
+cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), h = hitAt(e.clientX - r.left, e.clientY - r.top); if (h) h.fn(); });
+plateEl.addEventListener('pointermove', e => { plateEl.style.cursor = P && P.pick(e.clientX, e.clientY) >= 0 ? 'pointer' : 'default'; });
+plateEl.addEventListener('click', e => { const i = P.pick(e.clientX, e.clientY); if (i >= 0) { set(0, i); SFX.tap(1); } });
+
+/* ---------- the loop ---------- */
+let last = performance.now(), lastSel = -1, power = 1, booting = false, bootT = 0;
+const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; pluck += dt;
-  spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05);
-  g.clearRect(0, 0, W, H); DRAW[mode](); requestAnimationFrame(loop); }
+  ease = 1 - Math.exp(-dt * 12);
+  const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 13)); if (Math.abs(CUR - curF) < .002) curF = CUR;
+  if (!booting && bootT < 1.8) { bootT += dt; power = easeOut(bootT / 1.6); sweep = easeOut((bootT - .25) / 1.1); paintKnobs(); }
+  spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05 * power) + (curF - prevF) * .9;
+  if (P) P.state.power = power;
+  if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF); lastSel = curF; }
+  HITS = []; g.clearRect(0, 0, W, H); DRAW[mode]();
+  if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
+    g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
+    g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
+  requestAnimationFrame(loop); }
 Promise.all(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))).then(() => { fit(); new ResizeObserver(fit).observe(stage);
-  P = createPrint(plateEl); P.state.light = K.atlas[1]; engrave(); setMode(mode); requestAnimationFrame(loop); });
+  P = createPrint(plateEl); P.state.light = K.atlas[1]; engrave(); setMode(mode, true); requestAnimationFrame(loop);
+  const pw = document.getElementById('power');
+  if (Q.get('power') === '0') { pw.remove(); bootT = 9; power = 1; sweep = 1; paintKnobs(); return; }
+  booting = true; power = 0; sweep = 0; paintKnobs(); document.body.classList.add('booting');
+  const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go);
+    SFX.unlock(); setTimeout(() => SFX.boot(), 40); pw.classList.add('off'); setTimeout(() => pw.remove(), 700);
+    booting = false; bootT = 0; reveal = 0; revealDur = 1.1; setTimeout(() => document.body.classList.remove('booting'), 250); };
+  addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go); });
 </script>
 </body>
 </html>

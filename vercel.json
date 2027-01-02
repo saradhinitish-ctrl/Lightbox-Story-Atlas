@@ -150,7 +150,25 @@
       ]
     }
   ],
+  "rewrites": [
+    {
+      "source": "/studio",
+      "destination": "/index.html"
+    }
+  ],
   "redirects": [
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*LightboxNativeAndroid.*"
+        }
+      ],
+      "destination": "/design/lb4/",
+      "permanent": false
+    },
     {
       "source": "/lb4",
       "destination": "/design/lb4/",

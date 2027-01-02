@@ -143,3 +143,8 @@ Sine easing is used throughout, so nothing snaps.
 - The page is served from this repository's Vercel project at `/design/lb4/`. `/lb4` and `/machines` redirect to it (see `vercel.json`).
 - Added a description, `og:image` (`og.png`, a real capture of the atlas) and Twitter card metadata, the site favicon, and font preloads.
 - Phones and small windows (under 860 px wide or 520 px tall) get a plain page: the wordmark, one sentence, "open on a laptop", and the picture. The instrument needs a real screen.
+
+## LB-4 is the front door
+- `/` redirects to LB-4 (`/design/lb4/`) for web visitors. The Android app, which adds `LightboxNativeAndroid` to its user agent and loads `/`, is left on the workspace.
+- The existing workspace, with projects, saving and export, now lives at `/studio`. It is the same `index.html`, served through a rewrite, and its saved projects are on the same origin, so they are all still there.
+- LB-4 links to it from a "workspace ↗" button in the header, and from the phone page.

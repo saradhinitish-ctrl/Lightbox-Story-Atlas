@@ -1,0 +1,145 @@
+# LB-4 · drawn machines
+
+Each mode is one machine drawn in fine line on black, taken from filmmaking's own equipment. Four knobs (①–④) always map to four parts of the drawing.
+
+- **atlas**: tape transport (each wrap on the left reel is one written scene) and the **Story Print**, a steel plate engraved from the script under one raking light. One spoke per scene, one cut per line, a dot for dialogue, cast tracks on the rim, today's scene inlaid in orange.
+- **develop**: one string per character, wound where they appear and pulled together where they clash.
+- **write**: the Courier page at exact indents; the carriage line is the only machine.
+- **visuals**: colour script in light only.
+- **sequence**: flatbed editor, picture plates above and sound plates below.
+- **breakdown**: stripboard in greys.
+
+Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see the print as it stood on day N. Keys 1–6 switch modes; ←/→ move ①; drag, scroll or arrow-key the knobs. Sample script data only.
+
+## Sound and motion
+
+- `sound.js`: one sound family. Frequent sounds (knob detents, end stops, taps, string plucks, the flatbed motor) are synthesised live with Web Audio. Rare moments (power on, mode change, engraving, page, tape shuttle) use short foley in `sfx/`, generated with ElevenLabs sound effects, then trimmed and level-matched with ffmpeg. Press `m` or use the header button to mute.
+- Power-on: click anywhere (or press any key; it also starts by itself after 6 s); the plate's light comes up, the knobs sweep to their values and the stage is drawn in. Add `&power=0` to skip it.
+- One scene is shared by every mode. Click the tape, a spoke on the plate, a string column, a frame or a strip to select it; everything eases to the new position.
+- Write mode keys: Enter gives the next screenplay element, Tab/Shift-Tab cycles the element, ⌥1–6 sets it.
+
+## Polish pass (2 Jan 2027)
+
+- The stage is an inset display: glass edge, faint graticule, corner falloff, and a phosphor bloom on the line work.
+- Atlas: tape packs shaded, seen through the three windows of each reel's flange. Plate lettering is lacquer-filled so it reads.
+- Develop: strings are one smooth curve and thicken where the character is on screen, instead of hatch marks.
+- Visuals: every frame is a lit shot (window and its print on the floor by day; blinds and a raking bar at dusk and dawn; a practical and its pool at night; sky, sun or moon, skyline, hills or water outside), with lens falloff and grain. Grid sizes itself to fill the display; the value line is filled.
+- Sequence: turned platters with film pancakes; the band under the prism shows real frames of neighbouring scenes; the sound track is built from the scene's lines (speech bursts as long as their words, room tone for action).
+- Breakdown: page lengths and cast IDs no longer collide; cast rows labelled.
+- Motion: modes dissolve into each other (old screen softens and fades, new one settles forward) in place of the wipe; the wipe is kept for power-on.
+- Sound: no tones left in the frequent sounds. Detents are two mechanical contacts plus a chassis body; taps are felt presses; the whole family is low-passed at 6.5 kHz. Typing on the page has a faint key sound; Return is the carriage settling.
+
+## Round 2: moving between machines, dials, sound (2 Jan 2027)
+
+- **Leaving a mode:** the screen is pulled a short way through the gate (up when moving right along the tabs, down when moving left) while a dark shutter sweeps over it.
+- **The scene travels with you:** an orange mark flies from where the current scene sits in the old machine to where it sits in the new one, and lands with a ring.
+- **Each mode enters as its machine starts:** Atlas opens out from the tape head while the reels spin up and the plate's light comes up; Develop's strings run in from the pegs and are struck; Write's page feeds up like paper into a platen; Visuals' frames come up like prints in the tray, in a wave; Sequence's platters spin up, the viewer lamp strikes with a flicker and the timecode rolls up; Breakdown's strips slide into the board one by one.
+- **Dials:** one dial is always selected (orange). Click it or press Q W E R, then turn it with the arrow keys; Shift turns it in bigger steps. Dragging and scrolling still work.
+- **Sound that doesn't repeat:** every mode has its own recorded machine sound (`sfx/modes/`, made with ElevenLabs, trimmed and levelled with ffmpeg), three takes each, plus three takes of the selector click. A take never plays twice running; pitch, level and start point shift slightly on every play, and the pitch leans a little higher going forward and lower going back. Switching fast cuts the last sound short and plays a lighter, shorter one, so a burst of switches never stacks into the same pattern. The Develop takes were checked to carry no musical note.
+
+## Round 3: the room, the film-strip switch, no dial without a question
+
+- **Room tone.** `sfx/ambience.mp3` is 20 s of a high-floor New York edit room at night: traffic through glass, machine hum, air handling. It is crossfaded into a seamless loop with the building's 60 Hz mains under it. It comes up over 4 s after power-on, is a little darker and quieter in Write, is brightest at the flatbed, and follows mute.
+- **The switch is a strip of film.** Six live miniatures of the machines are drawn by the same code as the stage. The one in the orange gate is where you are. Click a frame, or press 1–6, and the strip advances through the gate one frame at a time, with a claw-and-sprocket click per frame.
+- **Plot-hole audit: 8 of 24 dials had no writer question.** Each was replaced:
+  - Atlas ② light → **mark**: revised, alone (one character) or over 2 pp, lit on the reel, the tape and the plate.
+  - Develop ③ tension → **with**: a second character, with a bridge in every scene the two share and a count.
+  - Visuals ② exposure → **time**: day, night or dawn/dusk only, with a count.
+  - Visuals ③ contrast → **cast**: only the scenes a character is in.
+  - Sequence ② sync → **play**: a scene-by-scene read-through.
+  - Sequence ③ fps → **pace**: read-through speed, 1–60×.
+  - Sequence ④ trim → **length**: estimated running time against a 90–120 min target.
+  - The ninth, Develop ① "pluck", was renamed **character**; it always chose whose string is lit.
+
+## Round 4: the room, the camera, the script supervisor
+
+- **The switch is the room.** Press **esc**, click **room** in the header, or pinch out, and the camera steps back. All six machines hang on one wall. Each is live and drawn by the same code as the stage, and the orange mark is the same scene in every one. Hover a machine to hear what it is for. Click it, press 1–6, or use the arrows and Enter.
+- **Transitions are one camera move.** Going from one machine to another pulls back just far enough to see both, travels, and pushes in. The zoom runs in log space, so it feels like walking. The machine you are heading for starts up as you arrive: reels spin up, prints develop, strips slide in. A dolly rumble plays, and the room tone opens up as you step back.
+- **Script supervisor.** This is the helper in the rail: a stopwatch, because script supervisors time scenes on set. It is not an AI. It reads this script and says what it sees in plain words, typing each message out:
+  - It greets you when you arrive at a machine.
+  - It says what a dial does when you hover it, and what changed in the script when you turn it (for example, "Mira and Rao are together in 4 scenes. They barely meet.").
+  - Its "tell me something" button gives observations worked out from the data.
+- **Walk me through (?).** A viewfinder frames one part of the machine, and a card says what it is in one sentence. Each machine has 4–5 steps. Use the arrows or click to go on, and esc to close.
+
+## Round 5: the supervisor's desk, lessons by doing, machined dials
+
+Research behind it:
+- **Nielsen Norman Group, "Onboarding Tutorials vs. Contextual Help".** Pushed tutorials get skipped and forgotten. Help you pull up when you want it, shown beside the thing it explains, with nothing to memorise, works better.
+- **Usertour, "Product tour best practices 2026".** Tours that wait for you to do each step beat "click next" tours. Let people leave and come back.
+- **Teenage Engineering, OP-1 guide.** A drawing of the device with numbered callouts, and each numbered label matches the control it describes.
+
+What changed:
+- **The desk (? or "notes & help").** A panel opens beside the machine, and the machine shrinks to make room, so nothing is covered. It holds:
+  - the machine's name and its purpose in one sentence;
+  - a live miniature of the machine with numbered pins, like an operator's manual. Hover a numbered part and that part of the real machine is framed;
+  - the four dials in plain words;
+  - "Learn it by doing";
+  - notes on your script, each with **show me**, which turns the dials for you and frames the result;
+  - the keys.
+
+  In the room, the desk lists the six machines.
+- **Lessons.** Each step asks you to do one real thing on the real machine, such as turning ① or clicking a spoke. It waits with "your turn", ticks ✓ when you do it, and moves on. "Show me" does it for you, and "skip" moves on. When you finish, it suggests the next machine, and finished lessons are remembered.
+- **Card movement fixed.** The card is placed from the target, not from the moving frame, and follows on a spring, where two easings used to fight. It never sits on top of what it points at. One step can frame two things at once, such as a dial and the part it moves.
+- **Machined dials.** Each dial has a knurled skirt, a brushed cap lit from above, and a shadow. The rail is a dark brushed panel.
+
+## Round 5b: the print changes smoothly
+- **③ day and ④ cast re-engrave the plate with a graver sweep.** The plate holds two engravings, the old one and the new one. A shader shows the old one, and a hot orange line sweeps round in scene order, about 1.1 s, with the new cuts appearing behind it. The text below the disc crossfades.
+- **② marks fade in scene by scene.** This happens on the reel rings, the tape ticks and the print, where the wedges grow out from the hub. Before, they switched on in one frame.
+
+## Round 6: touchable, and connected
+- **The print follows the dials live.** The plate is engraved twice: today's print, and the same plate uncut. ③ day moves a boundary round the plate that follows the knob continuously, with a hot graver edge while it moves. Past the boundary the plate shows uncut. ④ cast fills the other rim tracks back in, one by one. Nothing waits and re-engraves any more.
+- **Hover anything.** A scene under the cursor gets corner brackets and a tag with its number, heading and length, with a very soft tick as you cross scenes.
+- **Drag to scrub.** You can pull the atlas tape or reels sideways, run across the develop frets, visuals frames or breakdown strips, or drag round the plate's spokes. The scroll wheel steps scenes in any machine.
+- **The plate leans toward the cursor.** The raking light slides across the grooves, and the spoke under the pointer lifts.
+- **Develop strings ring when you brush across them**, and each one plucks its own string. **Breakdown strips lift** under the hand.
+- **Write: the page rolls up during the walk in.** It starts as soon as you pick Write, and its sound starts with it. Before, the page sat still and then re-rolled after landing.
+
+## Round 7: the opening (3 seconds)
+Research behind it:
+- **Design Details, timings of real site intros.** Make one point, stay under 3 s, and show the name well before the end.
+- **Saul Bass titles.** One symbol sums up the film, often a single bar of light on black that multiplies.
+- **General guidance.** End on the real page, not a throwaway splash. Don't replay it in full on every visit. Respect reduced motion.
+
+The sequence, after the click that turns it on (the click is also what lets the browser play sound):
+1. **0–0.4 s.** The orange dot of "lightbox." flares, drops and strikes, with the power-on sound and a single ring.
+2. **0.4–1.1 s.** A line of light runs out both ways from the strike. It is your script: one tick per scene, as tall as the scene is long. Written scenes are bright and unwritten ones are dim, and it makes a soft tick as it runs. A caption says whose script it is.
+3. **1.0–1.3 s.** The orange mark rides the line to the scene you are on.
+4. **1.3–2.0 s.** The line breaks into six and folds into the six machines of the room. Each frame draws itself top edge first, and the live machine appears inside it. The orange mark goes to the machine you are about to enter.
+5. **2.0–2.9 s.** The camera walks up to that machine, and the header and dials come up around it.
+
+Any click or key fast-forwards it. Repeat visits play it about 30% faster. With reduced motion set, it goes straight in.
+
+**Paced (round 7b).** The first cut felt rushed, so the beats are stretched to about 4.5 s: the strike 0.8 s, the line running out 1.2 s, a held breath on the finished line with its caption 1 s, the fold 1.1 s, and a slower walk-in (1.35 s). The sequence's own clock is remapped, so the choreography is the same.
+
+## Round 7c: nothing rushed
+The rushed feeling came from how things moved, not only from how long they took:
+- motions started at full speed;
+- several things moved at once;
+- nothing ever stood still.
+
+**The opening is re-choreographed in real seconds, and only one thing moves at a time:**
+
+| Time | What happens |
+|---|---|
+| 0–0.35 s | Stillness. |
+| 0.35–0.95 s | The dot swells. |
+| 0.95–1.5 s | It falls, under gravity, and strikes. The ring spreads flat across the table. |
+| 1.5–3.0 s | The line glides out and each tick rises behind it. |
+| 2.7–3.95 s | A held breath: the caption and the mark riding to your scene. |
+| 3.95–4.4 s | Everything but the line lets go. |
+| 4.25–5.55 s | The line lifts into the six frames, one after another. |
+| from 5.45 s | A slow 1.8 s walk into the machine. |
+
+Sine easing is used throughout, so nothing snaps.
+
+**Visuals.** The line has a soft halo and a core with a glow, a lightbox glow rises under it, and every tick has a faint reflection in the glass.
+
+**Site-wide pacing:**
+- Camera walks: 1.6 s between machines, 1.15 s from the room, 1.05 s into the room. The easing is mostly sine, which halves the peak speed, so a walk never lunges.
+- Machine start-up: 1.4 s.
+- Slower glides for the scene head, marks, day and cast, hover and the tag, the lesson card, and the desk opening.
+
+## Going live
+- The page is served from this repository's Vercel project at `/design/lb4/`. `/lb4` and `/machines` redirect to it (see `vercel.json`).
+- Added a description, `og:image` (`og.png`, a real capture of the atlas) and Twitter card metadata, the site favicon, and font preloads.
+- Phones and small windows (under 860 px wide or 520 px tall) get a plain page: the wordmark, one sentence, "open on a laptop", and the picture. The instrument needs a real screen.

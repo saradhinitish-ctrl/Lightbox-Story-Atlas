@@ -28,3 +28,11 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
 - Breakdown: page lengths and cast IDs no longer collide; cast rows labelled.
 - Motion: modes dissolve into each other (old screen softens and fades, new one settles forward) in place of the wipe; the wipe is kept for power-on.
 - Sound: no tones left in the frequent sounds. Detents are two mechanical contacts plus a chassis body; taps are felt presses; the whole family is low-passed at 6.5 kHz. Typing on the page has a faint key sound; Return is the carriage settling.
+
+## Round 2: moving between machines, dials, sound (2 Jan 2027)
+
+- **Leaving a mode:** the screen is pulled a short way through the gate (up when moving right along the tabs, down when moving left) while a dark shutter sweeps over it.
+- **The scene travels with you:** an orange mark flies from where the current scene sits in the old machine to where it sits in the new one, and lands with a ring.
+- **Each mode enters as its machine starts:** Atlas opens out from the tape head while the reels spin up and the plate's light comes up; Develop's strings run in from the pegs and are struck; Write's page feeds up like paper into a platen; Visuals' frames come up like prints in the tray, in a wave; Sequence's platters spin up, the viewer lamp strikes with a flicker and the timecode rolls up; Breakdown's strips slide into the board one by one.
+- **Dials:** one dial is always selected (orange). Click it or press Q W E R, then turn it with the arrow keys; Shift turns it in bigger steps. Dragging and scrolling still work.
+- **Sound that doesn't repeat:** every mode has its own recorded machine sound (`sfx/modes/`, made with ElevenLabs, trimmed and levelled with ffmpeg), three takes each, plus three takes of the selector click. A take never plays twice running; pitch, level and start point shift slightly on every play, and the pitch leans a little higher going forward and lower going back. Switching fast cuts the last sound short and plays a lighter, shorter one, so a burst of switches never stacks into the same pattern. The Develop takes were checked to carry no musical note.

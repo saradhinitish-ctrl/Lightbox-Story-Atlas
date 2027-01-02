@@ -87,6 +87,17 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 #page .pn{position:absolute;right:64px;top:36px;font:400 14.6px "Courier Prime"}
 #page .fold{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#00000008,transparent 4%,transparent 96%,#00000008)}
 #page.focus .in div:not(.cur){color:#b7b7b3}
+#page.feed{animation:feed .9s cubic-bezier(.22,.75,.15,1) both}
+@keyframes feed{0%{translate:0 180px;opacity:0;clip-path:inset(0 0 100% 0)}12%{opacity:1}100%{translate:0 0;opacity:1;clip-path:inset(0 0 0 0)}}
+.knob{position:relative;transition:background .25s}
+.knob.arm{background:linear-gradient(#ffffff06,#ffffff00)}
+.knob.arm .cap{border-color:#F0561F;box-shadow:0 0 0 3px #F0561F22,0 0 18px -4px #F0561F88}
+.knob.arm .n{color:#F0561F}
+.knob .key{position:absolute;right:14px;top:14px;font:400 9.5px "DM Mono";color:#4a4a4e;border:1px solid #2a2a2d;border-radius:3px;padding:1px 4px;transition:color .2s,border-color .2s}
+.knob.arm .key{color:#F0561F;border-color:#F0561F66}
+.knob .arw{display:none;font:400 10px "DM Mono";color:#F0561F;margin-left:8px;letter-spacing:.04em}
+.knob.arm .arw{display:inline}
+@media (prefers-reduced-motion:reduce){#page.feed{animation:none}}
 #page .rev{position:absolute;right:26px;font:700 14px "Courier Prime";color:#3E63B8}
 </style>
 </head>
@@ -118,7 +129,7 @@ import * as SFX from './sound.js';
 /* ---------- the story, as data (sample; not a real script) ---------- */
 const Q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-window.__lbStarted = true;
+window.__lbStarted = true; window.__lb = { get ip() { return ip; } };
 let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const PLACES = ['RECORDS OFFICE','RIVER STEPS','MIRA\'S FLAT','CANTEEN','POLICE STORE','ARCHIVE B2','ROOFTOP','INDEX ROOM','RAO\'S CAR','LOADING BAY','ARCHIVE B3','STAIRWELL','FERRY','TRAM DEPOT','RAO\'S OFFICE','ARCHIVE B4'];
 const CAST = ['MIRA','RAO','ARCHIVIST','THE VOICE','NEHA'], P_IN = [.86,.42,.28,.16,.22];
@@ -175,16 +186,18 @@ const knobEls = [0, 1, 2, 3].map(k => {
   const d = document.createElement('div'); d.className = 'knob'; d.tabIndex = 0;
   const ticks = Array.from({ length: 25 }, (_, j) => { const a = (-135 + j * 11.25 - 90) * Math.PI / 180, r0 = j % 6 === 0 ? 31.5 : 33, r1 = 36.5;
     return `<line x1="${38 + Math.cos(a) * r0}" y1="${38 + Math.sin(a) * r0}" x2="${38 + Math.cos(a) * r1}" y2="${38 + Math.sin(a) * r1}"/>`; }).join('');
-  d.innerHTML = `<div class="cap"><svg viewBox="0 0 76 76" stroke-width="1.2" stroke-linecap="round">${ticks}</svg><i></i></div><div><div class="n">${'①②③④'[k]}</div><div class="p"></div><div class="v"></div></div>`;
+  d.innerHTML = `<div class="cap"><svg viewBox="0 0 76 76" stroke-width="1.2" stroke-linecap="round">${ticks}</svg><i></i></div><span class="key">${'QWER'[k]}</span><div><div class="n">${'①②③④'[k]}<span class="arw">← → to turn</span></div><div class="p"></div><div class="v"></div></div>`;
   let y0 = 0, v0 = 0;
-  d.onpointerdown = e => { y0 = e.clientY; v0 = K[mode][k]; d.classList.add('drag'); d.setPointerCapture(e.pointerId); d.onpointermove = e => set(k, v0 + Math.round((y0 - e.clientY) / 6) * RANGE[mode][k][2]); };
+  d.onpointerdown = e => { arm(k); y0 = e.clientY; v0 = K[mode][k]; d.classList.add('drag'); d.setPointerCapture(e.pointerId); d.onpointermove = e => set(k, v0 + Math.round((y0 - e.clientY) / 6) * RANGE[mode][k][2]); };
   d.onpointerup = () => { d.onpointermove = null; d.classList.remove('drag'); };
   d.onpointerenter = () => hoverK = k; d.onpointerleave = () => { if (hoverK === k) hoverK = -1; };
   d.onwheel = e => { e.preventDefault(); set(k, K[mode][k] + Math.sign(-e.deltaY) * RANGE[mode][k][2]); };
-  d.onkeydown = e => { const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); set(k, K[mode][k] + s * RANGE[mode][k][2]); } };
+  d.onfocus = () => arm(k, true);
   rail.append(d); return d;
 });
-let hoverK = -1;
+let hoverK = -1, armK = 0, armT = -9;
+// one dial is always selected: click it, or press Q W E R; the arrow keys then turn it (shift for bigger steps)
+function arm(k, quiet) { if (armK !== k && !quiet) SFX.tap(.5); armK = k; armT = t; knobEls.forEach((d, j) => d.classList.toggle('arm', j === k)); }
 const hint = document.createElement('div'); hint.className = 'hint'; rail.append(hint);
 const HINTS = {
   atlas: '<b>The tape is the script.</b> Each wrap on the left reel is one written scene, thick as its pages. The plate is engraved from the same scenes: one spoke each, one cut per line, a dot where someone speaks.',
@@ -224,14 +237,19 @@ const ln = (x0, y0, x1, y1, c = C.line, w = 1) => { g.strokeStyle = c; g.lineWid
 const circ = (x, y, r, c = C.line, w = 1, fill) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (c) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } };
 const txt = (s, x, y, { f = '400 11px "DM Sans"', c = C.dim, a = 'left', b = 'alphabetic' } = {}) => { g.font = f; g.fillStyle = c; g.textAlign = a; g.textBaseline = b; g.fillText(s, x, y); };
 const numl = (n, label, x, y) => { num(n, x, y); txt(label, x + 14, y + 4, { c: C.dim }); };
-const num = (n, x, y) => { if (n === hoverK) { const ph = (t * 1.4) % 1; circ(x, y, 8 + ph * 14, `rgba(240,86,31,${(1 - ph) * .8})`, 1); } circ(x, y, 8, C.sig, 1, C.bg); txt('①②③④'[n], x, y + .5, { f: '400 12px "DM Sans"', c: C.sig, a: 'center', b: 'middle' }); };
+const num = (n, x, y) => { if (n === hoverK || (hoverK < 0 && n === armK && t - armT < 1.6)) { const ph = (t * 1.4) % 1; circ(x, y, 8 + ph * 14, `rgba(240,86,31,${(1 - ph) * .8})`, 1); } circ(x, y, 8, C.sig, 1, C.bg); txt('①②③④'[n], x, y + .5, { f: '400 12px "DM Sans"', c: C.sig, a: 'center', b: 'middle' }); };
 
-let t = 0, spin = 0, pluck = 0, HITS = [];
+let anchor = null, fromA = null;   // the current scene's place on screen, and where it was in the last machine
+let t = 0, spin = 0, pluck = 0, HITS = [], ip = 1; arm(0, true);   // ip: how far the current mode's entrance has run, 0 → 1
+const eo = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), ipAt = (a, b) => eo((ip - a) / (b - a));
 const hit = (x, y, w, h, fn) => HITS.push({ x, y, w, h, fn });
 const selScene = i => () => { if (SK[mode] == null) return; set(SK[mode], i); SFX.tap(); };
 const lerpPos = (f, at) => { const i = Math.floor(f), fr = f - i, p0 = at(Math.max(0, i)), p1 = at(Math.min(N - 1, i + 1)); return p0.map((v, k) => v + (p1[k] - v) * fr); };
 /* ATLAS: the tape transport. Left reel = written script (take-up); right reel = what's left to write. */
 function atlas() {
+  if (ip < 1) { const hx = W * .44 * .5, hy = H * .62; g.save(); g.beginPath(); g.arc(hx, hy, 20 + ipAt(0, .85) * Math.hypot(W, H) * .6, 0, Math.PI * 2); g.clip(); atlasDraw(); g.restore(); return; }
+  atlasDraw(); }
+function atlasDraw() {
   const w = W * .44, R0 = Math.min(w * .2, (H - 250) / 2.75), cy = Math.max(R0 + 50, (H - R0 * 2.75 - 190) / 2 + R0 + 40), hub = R0 * .22, cur = K.atlas[0];
   const L = { x: w * .27, y: cy - R0 * .05 }, Rr = { x: w * .74, y: cy - R0 * .05 };
   const tot = S.reduce((a, s) => a + s.len, 0), wr = S.slice(0, WRITTEN).reduce((a, s) => a + s.len, 0);
@@ -279,7 +297,7 @@ function atlas() {
   // labels printed on the machine
   txt('written', L.x, L.y - R0 - 14, { a: 'center' }); txt(`${WRITTEN} scenes · ${pages(WRITTEN).toFixed(0)} pp`, L.x, L.y + R0 + 20, { a: 'center', c: C.line });
   txt('to write', Rr.x, Rr.y - R0 - 14, { a: 'center' }); txt(`${N - WRITTEN} scenes · ~${(pages(N) - pages(WRITTEN)).toFixed(0)} pp`, Rr.x, Rr.y + R0 + 20, { a: 'center', c: C.line });
-  num(0, HEAD.x + 34, HEAD.y + 6);
+  num(0, HEAD.x + 34, HEAD.y + 6); anchor = [HEAD.x, HEAD.y + 4];
   // the plate's caption and its knobs
   const px0 = W * .44; ln(px0, 24, px0, H - 24, C.faint);
   txt('story print', px0 + 30, 34, { c: C.line, f: 'italic 400 22px "Instrument Serif"' }); txt('engraved from the script · one spoke per scene, one cut per line', px0 + 30, 54);
@@ -289,6 +307,9 @@ function atlas() {
 
 /* DEVELOP: strings */
 function develop() {
+  if (ip < 1) { g.save(); g.beginPath(); g.rect(0, 0, 40 + ipAt(0, .6) * W, H); g.clip(); developDraw(); g.restore(); return; }
+  developDraw(); }
+function developDraw() {
   const x0 = 150, x1 = W - 70, top = 70, gap = (H - 150) / (CAST.length - 1), [who, cur, ten, act] = K.develop;
   const sx = i => x0 + (pages(i) + S[i].len / 16) / pages(N) * (x1 - x0);
   const a0 = act ? ACTS[act - 1] : 0, a1 = act ? (ACTS[act] ?? N) : N;
@@ -306,7 +327,7 @@ function develop() {
     // tuning peg + name
     circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, K.develop[2]); } else set(0, c); });
     txt(name.toLowerCase(), x0 - 44, y + 4, { a: 'right', c: on ? C.line : C.dim, f: '400 13px "DM Sans"' });
-    const amp = on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0;
+    const amp = (on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0) + Math.sin(t * (30 + c * 7)) * 7 * Math.pow(1 - ipAt(.35, 1), 2) * (ip < 1 ? 1 : 0);   // struck on entry
     const pts = [[x0, y]]; for (let i = 0; i < N; i++) { const x = sx(i); pts.push([x, (i >= a0 && i < a1 ? yOf(c, i) : y) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0))]); } pts.push([x1, y]);
     // one smooth curve through the scenes (Catmull-Rom), sampled so the wound stretches can follow it exactly
     const yAt = x => { let k = 0; while (k < pts.length - 2 && pts[k + 1][0] < x) k++; const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(pts.length - 1, k + 2)], u = Math.max(0, Math.min(1, (x - p1[0]) / ((p2[0] - p1[0]) || 1)));
@@ -323,7 +344,7 @@ function develop() {
   // the unwritten stretch is bare string
   const xw = sx(WRITTEN - 1) + 10, fade = g.createLinearGradient(xw, 0, xw + 80, 0); fade.addColorStop(0, 'rgba(10,10,11,0)'); fade.addColorStop(1, 'rgba(10,10,11,.72)'); g.fillStyle = fade; g.fillRect(xw, top - 10, x1 - xw - 2, H - top - 60);
   txt('not yet written', (xw + x1) / 2, H - 60, { a: 'center', f: 'italic 400 15px "Instrument Serif"', c: C.mid });
-  num(0, x0 - 26, top + who * gap - 22); num(1, fx, H - 60); num(2, x1 + 22, top - 24); num(3, x0 + 20, top - 44);
+  num(0, x0 - 26, top + who * gap - 22); num(1, fx, H - 60); anchor = [fx, H - 46]; num(2, x1 + 22, top - 24); num(3, x0 + 20, top - 44);
   txt(`scene ${cur + 1} · ${S[cur].head}`, x0, H - 14, { f: '400 12px "Courier Prime"', c: C.line });
 }
 
@@ -347,7 +368,7 @@ function write() {
   ln(x0, y, x1, y, C.mid);
   for (let i = 0; i < N; i++) { const x = x0 + pages(i) / pages(N) * (x1 - x0); ln(x, y - (ACTS.includes(i) ? 9 : 4), x, y, i < WRITTEN ? C.dim : C.faint); }
   const xc = x0 + (pages(cur) + S[cur].len / 16) / pages(N) * (x1 - x0); g.fillStyle = C.sig; g.beginPath(); g.moveTo(xc, y - 2); g.lineTo(xc - 5, y - 10); g.lineTo(xc + 5, y - 10); g.fill();
-  txt('p. 38 of ~98', x0, y - 10, { c: C.line }); txt(`scene 14 · line ${curLine + 1} · ${ELEM[el]}`, x1, y - 10, { a: 'right', c: C.line });
+  txt('p. 38 of ~98', x0, y - 10, { c: C.line }); anchor = [xc, y - 6]; txt(`scene 14 · line ${curLine + 1} · ${ELEM[el]}`, x1, y - 10, { a: 'right', c: C.line });
   // element keys printed left of the page, like the labels under a row of keys
   const lx = W / 2 - 320 * sc - 40;
   ELEM.forEach((e, i) => { const yy = 80 + i * 30, on = i === el; txt(e, lx, yy, { a: 'right', c: on ? C.line : C.dim, f: '400 12px "DM Sans"' }); txt(`⌥${i + 1}`, lx - 118, yy, { f: '400 10px "DM Mono"', c: C.mid }); if (on) ln(lx + 8, yy - 4, lx + 22, yy - 4, C.sig, 1.5); });
@@ -418,7 +439,8 @@ function visuals() {
   for (let i = 0; i < N; i++) {
     const [x, y] = at(i), s = S[i], inAct = !act || (i >= ACTS[act - 1] && i < (ACTS[act] ?? N)), on = i === cur;
     g.globalAlpha = inAct ? 1 : .22;
-    if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct); g.strokeStyle = '#2c2c30'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
+    const dv = ip < 1 ? eo((ip * 1.55 - ((i % cols) + Math.floor(i / cols) * 1.6) / (cols + rows * 1.6)) / .45) : 1;   // developing: this frame's own clock
+    if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct); if (dv < 1) { g.fillStyle = `rgba(8,8,9,${(1 - dv).toFixed(3)})`; g.fillRect(x, y, fw, fh); } g.strokeStyle = '#2c2c30'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
     else { g.setLineDash([2, 3]); g.strokeStyle = '#2e2e32'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); g.setLineDash([]); txt(s.tod.toLowerCase(), x + fw / 2, y + fh / 2 + 3, { a: 'center', f: '400 9px "DM Mono"', c: '#3a3a3e' }); }
     hit(x, y, fw, fh, selScene(i));
     txt(String(i + 1).padStart(2, '0'), x, y + fh + 13, { f: '400 9px "DM Mono"', c: on ? C.sig : C.mid });
@@ -436,7 +458,7 @@ function visuals() {
   for (let i = 0; i < N; i++) ln(xs(i), cy, xs(i), cy + (ACTS.includes(i) ? 7 : 3), i < WRITTEN ? C.dim : C.faint);
   const xc = lerpPos(curF, i => [xs(i)])[0], yc = cy - val(Math.round(curF)) * 60; ln(xc, yc, xc, cy, 'rgba(240,86,31,.5)', 1); circ(xc, yc, 3, null, 1, C.sig);
   txt('light through the film', pad, cy + 22); txt(`${cur + 1} · ${S[cur].head}`, W - pad, cy + 22, { a: 'right', c: C.line, f: '400 12px "Courier Prime"' });
-  const [nx, ny] = at(cur); num(0, nx + fw - 4, ny - 4); numl(1, 'exposure', pad + 8, y0 - 26); numl(2, 'contrast', pad + 98, y0 - 26); numl(3, 'act', pad + 186, y0 - 26);
+  const [nx, ny] = at(cur); anchor = [nx + fw / 2, ny + fh / 2]; num(0, nx + fw - 4, ny - 4); numl(1, 'exposure', pad + 8, y0 - 26); numl(2, 'contrast', pad + 98, y0 - 26); numl(3, 'act', pad + 186, y0 - 26);
   txt('colour script', W - pad, y0 - 20, { a: 'right', f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
 
@@ -461,6 +483,7 @@ function sequence() {
   const scW = Math.min(rx1 - rx0 - 60, (py - 80) * 2.1), scH = scW / 2, sx = cx - scW / 2, sy = py - 24 - scH;
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(sx - 12, sy - 12, scW + 24, scH + 24); ln(sx - 12, py - 12, sx + scW + 12, py - 12, C.mid);
   paintFrame(S[cur], cur, sx, sy, scW, scH);
+  if (ip < 1) { const lamp = ip < .25 ? 0 : ip < .5 ? (Math.sin(t * 90) > .2 ? .85 : .2) * ((ip - .25) / .25) : ipAt(.5, .9); g.fillStyle = `rgba(6,6,7,${(1 - lamp).toFixed(3)})`; g.fillRect(sx, sy, scW, scH); }
   // the film band under the prism: real frames of the scenes either side, moving as you shuttle
   { const fb = 40, fwp = fb * 1.5, by = py + 2, band0 = rx0 + 14, band1 = rx1 - 14; g.save(); g.beginPath(); g.rect(band0, by, band1 - band0, fb + 12); g.clip();
     g.fillStyle = '#0d0d0f'; g.fillRect(band0, by, band1 - band0, fb + 12);
@@ -482,8 +505,8 @@ function sequence() {
     for (const [p0, len, k, i] of segs) { const xa = shift + p0; if (xa > rx1 - 14 || xa + len < rx0 + 14) continue; g.strokeStyle = i === cur ? '#E8E8E4' : '#6a6a6e'; g.beginPath();
       for (let x = Math.max(xa, rx0 + 14); x < Math.min(xa + len, rx1 - 14); x += 2) { const u = (x - xa) / len, env = Math.sin(Math.PI * u) ** .6, n = Math.abs(Math.sin(x * 1.31 + i) * Math.sin(x * .37 + p0)),
         q = k === 'dial' ? (3 + 11 * env * (.35 + .65 * n)) : (.8 + 1.4 * n); g.moveTo(x, wy - 14 - q); g.lineTo(x, wy - 14 + q); } g.stroke(); } }
-  ln(cx, py + 56, cx, wy - 34, C.sig, 1); // the head line: picture and sound meet here
-  const sec = pages(cur) * 60 + (spin * 2 % 60), tc = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor(spin * 24) % 24).padStart(2, '0')}`;
+  anchor = [cx, py + 28]; ln(cx, py + 56, cx, wy - 34, C.sig, 1); // the head line: picture and sound meet here
+  const sec = (pages(cur) * 60 + (spin * 2 % 60)) * ipAt(0, .8), tc = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor(spin * 24) % 24).padStart(2, '0')}`;
   const ty = wy + 70;
   txt(tc, cx, ty, { a: 'center', f: '400 60px "Instrument Serif"', c: C.line });
   txt(`${fps ? fps + ' fps' : 'stopped'}  ·  sound ${sync > 0 ? '+' : ''}${sync} fr  ·  ${trim ? 'tail' : 'head'} of scene`, cx, ty + 20, { a: 'center' });
@@ -507,7 +530,7 @@ function breakdown() {
     s.cast.forEach((c, k) => { if (c) { g.fillStyle = ink; g.font = '400 9px "DM Mono"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k + 1), x + sw / 2 - 1, top + 50 + k * 13); } });
     ln(x + 2, top + 40, x + sw - 4, top + 40, s.tod === 'NIGHT' ? '#5a5a5e' : '#b8b8b4', .6);
     if (i >= WRITTEN) { g.fillStyle = '#0A0A0B99'; g.fillRect(x, top, sw - 2, bh); }
-    hit(x, top, sw - 2, bh, selScene(i)); if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); }
+    hit(x, top, sw - 2, bh, selScene(i)); if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); anchor = [x + sw / 2, top + bh / 2]; }
     g.globalAlpha = 1; x = xr + sw; acc += s.len;
     if (days && acc >= 64 && n < N - 1) { g.globalAlpha = dbA; g.fillStyle = '#000'; g.fillRect(x, top - 14, 22, bh + 28); g.strokeStyle = C.mid; g.strokeRect(x + .5, top - 13.5, 21, bh + 27);
       g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; g.globalAlpha = 1; }
@@ -555,11 +578,14 @@ function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(n
   plateEl.style.display = m === 'atlas' ? '' : 'none'; pageEl.style.display = m === 'write' ? 'block' : 'none';
   plateEl.style.opacity = 0; pageEl.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { plateEl.style.opacity = 1; pageEl.style.opacity = 1; }));
   if (P) (m === 'atlas' ? P.start() : P.stop()); if (m === 'write') markCur(); if (m === 'develop') pluck = 0;
-  if (m === 'breakdown' && prev !== 'breakdown') for (const k in BX) delete BX[k];
-  if (!quiet) { if (cv.width) { SNAP.width = cv.width; SNAP.height = cv.height; SNAP.getContext('2d').drawImage(cv, 0, 0); xf = 0; } SFX.mode(); if (m === 'write') SFX.page(); }
+  if (!quiet && prev !== m) { const dir = Math.sign(MODES.findIndex(x => x.id === m) - MODES.findIndex(x => x.id === prev)) || 1;
+    if (cv.width) { SNAP.width = cv.width; SNAP.height = cv.height; SNAP.getContext('2d').drawImage(cv, 0, 0); xf = 0; xdir = dir; }
+    ip = 0; fromA = anchor && [...anchor]; anchor = null; SFX.mode(m, dir);
+    if (m === 'write') { pageEl.classList.remove('feed'); void pageEl.offsetWidth; pageEl.classList.add('feed'); }
+    if (m === 'breakdown') { let n = 0; for (let i = 0; i < N; i++) BX[i] = W + 60 + (n++) * 26; } }
   SFX.motorRun(m === 'sequence' ? K.sequence[2] : 0); lastSel = -1; paintKnobs(); }
 // mode change: the old screen dissolves and softens while the new one settles forward from a touch of depth
-const SNAP = document.createElement('canvas'); let xf = 1;
+const SNAP = document.createElement('canvas'); let xf = 1, xdir = 1;
 const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const sndBtn = document.getElementById('snd'), sndW = document.getElementById('sndw');
 function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; store.set('lb4-sound', v ? '1' : '0'); }
@@ -569,7 +595,9 @@ addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
 addEventListener('keydown', e => { SFX.unlock(); if (document.activeElement === pin || booting) return;
   if (/^[1-6]$/.test(e.key)) setMode(MODES[+e.key - 1].id);
   if (e.key === 'm') setSound(!SFX.isOn());
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = SK[mode] ?? 0; set(k, K[mode][k] + (e.key === 'ArrowRight' ? 1 : -1) * RANGE[mode][k][2]); } });
+  const q = 'qwer'.indexOf(e.key.toLowerCase()); if (q >= 0 && !e.metaKey && !e.ctrlKey && !e.altKey) { arm(q); return; }
+  const st = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+  if (st) { e.preventDefault(); const r = RANGE[mode][armK], n = e.shiftKey ? Math.max(1, Math.round((r[1] - r[0]) / r[2] / 10)) : 1; set(armK, K[mode][armK] + st * n * r[2]); } });
 
 /* ---------- direct manipulation on the drawing and the plate ---------- */
 const hitAt = (x, y) => { for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
@@ -582,18 +610,30 @@ plateEl.addEventListener('click', e => { const i = P.pick(e.clientX, e.clientY);
 let last = performance.now(), lastSel = -1, power = 1, booting = false, bootT = 0;
 const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; pluck += dt;
-  ease = 1 - Math.exp(-dt * 12);
+  ease = 1 - Math.exp(-dt * (mode === 'breakdown' && ip < 1 ? 7 : 12)); if (ip < 1) ip = Math.min(1, ip + dt / 1.05);
   const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 13)); if (Math.abs(CUR - curF) < .002) curF = CUR;
   if (!booting && bootT < 1.8) { bootT += dt; power = easeOut(bootT / 1.6); sweep = easeOut((bootT - .25) / 1.1); paintKnobs(); }
-  spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05 * power) + (curF - prevF) * .9;
-  if (P) P.state.power = power;
+  spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05 * power) + (curF - prevF) * .9 + dt * 9 * Math.pow(1 - ip, 2) * (mode === 'atlas' || mode === 'sequence' ? 1 : 0);   // reels spin up on entry
+  if (P) P.state.power = power * (mode === 'atlas' ? .15 + .85 * ipAt(.15, 1) : 1);   // the plate's light comes up
   if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF); lastSel = curF; }
   HITS = []; g.clearRect(0, 0, W, H);
-  if (xf < 1) { xf = Math.min(1, xf + dt / .6); const e = easeIO(xf), z = .975 + .025 * e;
-    g.save(); g.globalAlpha = Math.min(1, e * 1.4); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); DRAW[mode](); g.restore(); bloom();
-    const zo = 1 + .02 * e; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.pow(1 - e, 1.6); g.filter = `blur(${(e * 5 * DPR).toFixed(1)}px)`;
-    g.drawImage(SNAP, cv.width * (1 - zo) / 2, cv.height * (1 - zo) / 2, cv.width * zo, cv.height * zo); g.restore();
-  } else { DRAW[mode](); bloom(); }
+  DRAW[mode](); bloom();
+  if (xf < 1) { // the old screen leaves like a frame pulled down through the gate: a short, accelerating pull as the shutter closes over it
+    xf = Math.min(1, xf + dt / .42); const p = xf * xf, off = -xdir * p * cv.height * .28;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.pow(1 - xf, 1.4); g.drawImage(SNAP, 0, off);
+    const band = cv.height * .55, y0 = xdir > 0 ? cv.height * (1 - xf * 1.6) : cv.height * (xf * 1.6) - band;   // the blade sweeps the way the frame travels
+    const sh = g.createLinearGradient(0, y0, 0, y0 + band); sh.addColorStop(xdir > 0 ? 0 : 1, 'rgba(7,7,8,0)'); sh.addColorStop(.5, `rgba(7,7,8,${(.9 * (1 - xf)).toFixed(3)})`); sh.addColorStop(xdir > 0 ? 1 : 0, 'rgba(7,7,8,0)');
+    g.globalAlpha = 1; g.fillStyle = sh; g.fillRect(0, y0, cv.width, band);
+    g.restore(); }
+  if (fromA && anchor && ip < .95) { // the scene you are on travels with you, from its place in the last machine to its place in this one
+    const p = easeIO(Math.min(1, ip / .62)), [ax, ay] = fromA, [bx, by] = anchor, lift = Math.min(160, Math.hypot(bx - ax, by - ay) * .35);
+    const cx2 = (ax + bx) / 2 + (by - ay) * .18, cy2 = Math.min(ay, by) - lift, at = u => [(1 - u) ** 2 * ax + 2 * (1 - u) * u * cx2 + u * u * bx, (1 - u) ** 2 * ay + 2 * (1 - u) * u * cy2 + u * u * by];
+    g.save(); g.lineCap = 'round';
+    for (let k = 0; k < 14; k++) { const u0 = Math.max(0, p - k * .018), u1 = Math.max(0, p - (k + 1) * .018); if (u0 === u1) break; const [x0, y0] = at(u0), [x1, y1] = at(u1);
+      g.strokeStyle = `rgba(240,86,31,${((1 - k / 14) * .9 * (1 - Math.max(0, (ip - .62) / .33))).toFixed(3)})`; g.lineWidth = 2.6 * (1 - k / 14) + .4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    const [hx, hy] = at(p); if (p < 1) circ(hx, hy, 3.2, null, 1, C.sig);
+    else { const q = Math.min(1, (ip - .62) / .33); circ(bx, by, 4 + q * 26, `rgba(240,86,31,${(.8 * (1 - q)).toFixed(3)})`, 1.2); circ(bx, by, 3.2 * (1 - q), null, 1, C.sig); }
+    g.restore(); }
   if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }

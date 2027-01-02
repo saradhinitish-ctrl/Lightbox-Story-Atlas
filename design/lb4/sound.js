@@ -3,6 +3,8 @@
 // the more often a sound plays, the shorter, quieter and warmer it is; related actions get related pitches;
 // nothing plays that the eye doesn't also see. Frequent sounds are synthesised live; rare moments use recorded foley.
 const FOLEY = ['boot', 'relay', 'engrave', 'page', 'plate', 'shuttle'];
+// every mode has its own machine sound, recorded in three takes; the selector latch has three takes of its own
+const MODE_FX = ['atlas', 'develop', 'write', 'visuals', 'sequence', 'breakdown', 'latch'], TAKES = 3;
 let ctx = null, master = null, bus = null, on = true; const buf = {}, last = {};
 const STRINGS = [73.42, 110, 146.83, 185, 220];      // open D tuning, one per character: low = lead
 const gate = (k, ms) => { const n = performance.now(); if (n - (last[k] || 0) < ms) return false; last[k] = n; return true; };
@@ -18,6 +20,7 @@ export function unlock() {
   rev.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .12;
   const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 6500; dark.Q.value = .5;   // nothing rings bright
   bus = ctx.createGain(); bus.connect(dark); dark.connect(comp); dark.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ctx.destination);
+  MODE_FX.forEach(m => { for (let k = 1; k <= TAKES; k++) fetch(`sfx/modes/${m}_${k}.mp3`).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => buf[`${m}_${k}`] = b).catch(() => {}); });
   FOLEY.forEach(n => fetch(`sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => buf[n] = b).catch(() => {}));
 }
 export const setOn = v => { on = v; if (master) master.gain.setTargetAtTime(v ? .7 : 0, ctx.currentTime, .02); };
@@ -66,10 +69,25 @@ export function scrub(speed = 1) {
     const t0 = ctx.currentTime; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.18, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + .16);
     s.connect(g); g.connect(bus); s.start(t0, .15 + Math.random() * .3, .18); }
 }
-// changing mode: the selector latch, plus a low body so it feels heavy
-export function mode() {
-  if (!ok()) return; sample('relay', .45);
-  const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + .09); env(g, t0, .002, .14, .1); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + .14);
+// changing mode. Nothing here plays the same way twice:
+//  - each destination has its own machine (tape transport, rope, platen, enlarger, flatbed motor, stripboard rack)
+//  - three recorded takes per sound, never the same take twice running (round robin with a random skip)
+//  - every play is nudged in pitch (±4 %, a touch higher going forward, lower going back), level (±1.5 dB) and start point
+//  - switching fast cuts the last sound short and plays a lighter, shorter one, the way a real selector sounds when flicked through
+const lastTake = {}, voices = []; let lastModeAt = 0;
+function take(m) { const avail = []; for (let k = 1; k <= TAKES; k++) if (buf[`${m}_${k}`] && k !== lastTake[m]) avail.push(k);
+  if (!avail.length) return buf[`${m}_${lastTake[m]}`] || null; const k = avail[Math.floor(Math.random() * avail.length)]; lastTake[m] = k; return buf[`${m}_${k}`]; }
+function play(b, { gain = .5, rate = 1, when = 0, offset = 0, dur = null, fade = .12 } = {}) {
+  if (!b) return null; const s = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime + when; s.buffer = b; s.playbackRate.value = rate;
+  g.gain.setValueAtTime(gain, t0); if (dur) { g.gain.setValueAtTime(gain, t0 + dur); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur + fade); }
+  s.connect(g); g.connect(bus); s.start(t0, offset); if (dur) s.stop(t0 + dur + fade + .02); const v = { s, g }; voices.push(v); s.onended = () => voices.splice(voices.indexOf(v), 1); return v; }
+const db = d => Math.pow(10, d / 20), rnd = (a, b) => a + Math.random() * (b - a);
+export function mode(m = 'atlas', dir = 1) {
+  if (!ok()) return; const now = performance.now(), fast = now - lastModeAt < 450; lastModeAt = now;
+  voices.forEach(v => { try { v.g.gain.cancelScheduledValues(ctx.currentTime); v.g.gain.setTargetAtTime(0, ctx.currentTime, .025); v.s.stop(ctx.currentTime + .12); } catch {} });
+  const tilt = 1 + dir * .02;
+  play(take('latch'), { gain: .42 * db(rnd(-1.5, 1.5)) * (fast ? .7 : 1), rate: rnd(.96, 1.04) * tilt });
+  play(take(m), { gain: .5 * db(rnd(-1.5, 1.5)) * (fast ? .45 : 1), rate: rnd(.96, 1.04) * tilt, when: rnd(.03, .06), offset: rnd(0, .012), dur: fast ? .22 : null, fade: fast ? .08 : .12 });
 }
 export const page = () => sample('page', .35);
 export const engrave = () => { if (gate('engrave', 400)) sample('engrave', .22, 1.1); };

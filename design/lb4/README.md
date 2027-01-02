@@ -17,3 +17,14 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
 - Power-on: click anywhere (or press any key; it also starts by itself after 6 s); the plate's light comes up, the knobs sweep to their values and the stage is drawn in. Add `&power=0` to skip it.
 - One scene is shared by every mode. Click the tape, a spoke on the plate, a string column, a frame or a strip to select it; everything eases to the new position.
 - Write mode keys: Enter gives the next screenplay element, Tab/Shift-Tab cycles the element, ⌥1–6 sets it.
+
+## Polish pass (2 Jan 2027)
+
+- The stage is an inset display: glass edge, faint graticule, corner falloff, and a phosphor bloom on the line work.
+- Atlas: tape packs shaded, seen through the three windows of each reel's flange. Plate lettering is lacquer-filled so it reads.
+- Develop: strings are one smooth curve and thicken where the character is on screen, instead of hatch marks.
+- Visuals: every frame is a lit shot (window and its print on the floor by day; blinds and a raking bar at dusk and dawn; a practical and its pool at night; sky, sun or moon, skyline, hills or water outside), with lens falloff and grain. Grid sizes itself to fill the display; the value line is filled.
+- Sequence: turned platters with film pancakes; the band under the prism shows real frames of neighbouring scenes; the sound track is built from the scene's lines (speech bursts as long as their words, room tone for action).
+- Breakdown: page lengths and cast IDs no longer collide; cast rows labelled.
+- Motion: modes dissolve into each other (old screen softens and fades, new one settles forward) in place of the wipe; the wipe is kept for power-on.
+- Sound: no tones left in the frequent sounds. Detents are two mechanical contacts plus a chassis body; taps are felt presses; the whole family is low-passed at 6.5 kHz. Typing on the page has a faint key sound; Return is the carriage settling.

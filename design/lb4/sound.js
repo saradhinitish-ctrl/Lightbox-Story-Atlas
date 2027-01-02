@@ -16,7 +16,8 @@ export function unlock() {
   const rev = ctx.createConvolver(), len = ctx.sampleRate * .35, ir = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * .5; }
   rev.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .12;
-  bus = ctx.createGain(); bus.connect(comp); bus.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ctx.destination);
+  const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 6500; dark.Q.value = .5;   // nothing rings bright
+  bus = ctx.createGain(); bus.connect(dark); dark.connect(comp); dark.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ctx.destination);
   FOLEY.forEach(n => fetch(`sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => buf[n] = b).catch(() => {}));
 }
 export const setOn = v => { on = v; if (master) master.gain.setTargetAtTime(v ? .7 : 0, ctx.currentTime, .02); };
@@ -30,23 +31,33 @@ function sample(n, gain = .5, rate = 1, when = 0) {
 function env(node, t0, a, peak, d) { node.gain.setValueAtTime(0, t0); node.gain.linearRampToValueAtTime(peak, t0 + a); node.gain.exponentialRampToValueAtTime(.0001, t0 + a + d); }
 function noise(dur) { const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; }
 
-// knob detent: a 20 ms aluminium tick, pitch follows the knob's position
+// the building blocks: a burst of filtered noise (the contact) and a damped low body (the chassis answering). No tones, no notes.
+function click(t0, f, q, peak, dec, type = 'bandpass') { const n = noise(dec + .02), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = type; bp.frequency.value = f; bp.Q.value = q;
+  env(g, t0, .0006, peak, dec); n.connect(bp); bp.connect(g); g.connect(bus); n.start(t0); n.stop(t0 + dec + .02); }
+function body(t0, f, peak, dec, drop = .7) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * drop, t0 + dec);
+  env(g, t0, .001, peak, dec); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dec + .03); }
+const jit = (v, r = .08) => v * (1 + (Math.random() * 2 - 1) * r);
+
+// knob detent: the ball drops into its notch and lifts out again, two contacts 9 ms apart; the notch sits a touch higher as the knob turns up
 export function tick(t = .5) {
-  if (!ok() || !gate('tick', 26)) return; const t0 = ctx.currentTime;
-  const n = noise(.03), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = 2400 + t * 1600; bp.Q.value = 6;
-  env(g, t0, .001, .16, .018); n.connect(bp); bp.connect(g); g.connect(bus); n.start(t0); n.stop(t0 + .03);
-  const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = 1100 + t * 900; env(og, t0, .001, .035, .022); o.connect(og); og.connect(bus); o.start(t0); o.stop(t0 + .04);
+  if (!ok() || !gate('tick', 26)) return; const t0 = ctx.currentTime, f = 2600 + t * 900;
+  click(t0, jit(f), 5, .13, .007); click(t0 + .009, jit(f * 1.35), 7, .045, .005); body(t0, jit(230 + t * 40, .04), .035, .018);
 }
-// a knob reaching its end stop: a duller, lower tick
+// a knob reaching its end stop: metal meets the stop, dull and short
 export function stop() {
-  if (!ok() || !gate('stop', 90)) return; const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = 'triangle'; o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(180, t0 + .05); env(g, t0, .001, .12, .06); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + .08);
+  if (!ok() || !gate('stop', 90)) return; const t0 = ctx.currentTime;
+  click(t0, 900, 1.2, .1, .02, 'lowpass'); body(t0, 120, .09, .06, .6);
 }
-// selecting something on the drawing: a soft felt tap
+// selecting something on the drawing: a felt-tipped press, no pitch to speak of
 export function tap(hi = 0) {
-  if (!ok() || !gate('tap', 40)) return; const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-  o.type = 'sine'; o.frequency.setValueAtTime(880 + hi * 220, t0); o.frequency.exponentialRampToValueAtTime(440 + hi * 110, t0 + .06); lp.type = 'lowpass'; lp.frequency.value = 2000;
-  env(g, t0, .002, .09, .09); o.connect(lp); lp.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + .12);
+  if (!ok() || !gate('tap', 40)) return; const t0 = ctx.currentTime;
+  click(t0, jit(1500 + hi * 350), 1.4, .07, .018); click(t0 + .012, jit(3400), 4, .02, .006); body(t0, jit(160 + hi * 25, .05), .05, .04, .8);
+}
+// typing on the page: the faintest key, different each time; space is broader, return is the carriage settling
+export function key(kind = 0) {
+  if (!ok() || !gate('key', 28)) return; const t0 = ctx.currentTime;
+  if (kind === 2) { click(t0, 700, .9, .05, .05, 'lowpass'); body(t0, 95, .045, .09, .75); click(t0 + .05, 2200, 3, .02, .01); return; }
+  click(t0, jit(kind ? 1300 : 2100, .15), kind ? 1 : 2.2, jit(kind ? .04 : .032, .25), kind ? .016 : .009); body(t0, jit(kind ? 140 : 190, .1), .018, .02);
 }
 // tape moving past the head: a short shuttle grain, rate follows how fast you scrub
 export function scrub(speed = 1) {

@@ -117,6 +117,10 @@ export function createPrint(host) {
       nimg.data[i] = (nx * .5 + .5) * 255; nimg.data[i + 1] = (ny * .5 + .5) * 255; nimg.data[i + 2] = (nz * .5 + .5) * 255; nimg.data[i + 3] = 255;
     }
     c.putImageData(cimg, 0, 0); r.putImageData(rimg, 0, 0); normal.getContext('2d').putImageData(nimg, 0, 0); c.save(); c.scale(U, U); r.save(); r.scale(U, U);
+    c.fillStyle = '#26262a'; c.textAlign = 'center'; c.font = '400 64px "Instrument Serif"'; c.fillText(data.title, 512, 1130);
+    c.fillStyle = '#3a3a3e'; c.font = '500 21px "DM Sans"'; c.fillText(data.sub, 512, 1172);
+    c.font = '500 18px "DM Sans"'; c.textAlign = 'left'; c.fillText(data.left, 60, 1262); c.textAlign = 'right'; c.fillText(data.right, 964, 1262);
+    data.cast.forEach((who, t) => { c.save(); c.translate(cx, cy); c.rotate(A0 + SPAN + .014); c.fillStyle = '#3a3a3e'; c.font = '500 9px "DM Sans"'; c.textAlign = 'left'; c.fillText(who.toLowerCase(), 434 + t * 11, 3); c.restore(); });
     c.strokeStyle = '#E8531E'; c.fillStyle = '#E8531E'; c.lineCap = 'round';
     inlay.forEach(([a, r0, r1, kind]) => { c.lineWidth = kind === 'dial' ? 1.6 : 2.2; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke(); if (kind === 'dial') { c.beginPath(); c.arc(cx + Math.cos(a) * (r1 + 5), cy + Math.sin(a) * (r1 + 5), 3, 0, 7); c.fill(); } });
     r.strokeStyle = '#d8d8d8'; r.lineWidth = 3; inlay.forEach(([a, r0, r1]) => { r.beginPath(); r.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); r.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); r.stroke(); });

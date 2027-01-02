@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lightbox · lb-4 · drawn machines</title>
+<meta name="claude:search" content="A dark screenwriting instrument mockup: each mode is a filmmaking machine drawn in fine light on a black display, with a tape deck and an engraved steel story print, character strings, a screenplay page, a colour script, a flatbed editor and a stripboard. Writers switch modes, turn four knobs and click scenes on the drawings.">
 <style>
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif.woff2) format("woff2")}
 @font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:100 1000}
@@ -37,9 +38,16 @@ nav button b{font:400 10px "DM Mono";opacity:.55;margin-right:6px}
 header,footer{transition:opacity .5s}
 body.booting header,body.booting footer{opacity:0}
 main canvas.draw{cursor:default}
-#plate{transition:opacity .5s}
+#plate{transition:opacity .7s cubic-bezier(.4,0,.2,1),filter .7s}
 .work em{font:italic 400 17px "Instrument Serif";color:var(--line);margin-right:10px}
-main{position:relative;overflow:hidden}
+main{position:relative;overflow:hidden;margin:10px 12px 12px;border-radius:14px;border:1px solid #1e1e21;
+  background:radial-gradient(120% 90% at 50% 38%,#101012 0%,#0a0a0b 55%,#060607 100%);
+  box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff0d,inset 0 0 0 1px #00000080,inset 0 24px 48px -28px #000}
+main::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(#ffffff0b .7px,transparent 1.1px);background-size:24px 24px;background-position:12px 12px;
+  -webkit-mask-image:radial-gradient(90% 80% at 50% 45%,#000 30%,transparent 100%);mask-image:radial-gradient(90% 80% at 50% 45%,#000 30%,transparent 100%)}
+main::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:3;
+  background:linear-gradient(160deg,#ffffff07 0%,transparent 28%),radial-gradient(140% 120% at 50% 50%,transparent 62%,#00000073 100%)}
 main canvas.draw{position:absolute;inset:0;width:100%;height:100%}
 #plate{position:absolute;top:70px;bottom:64px;right:0;width:56%}
 #plate canvas{width:100%!important;height:100%!important;display:block}
@@ -63,7 +71,7 @@ footer{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;border-top:1px so
 .hint{padding:16px 22px;color:var(--dim);font-size:11.5px;line-height:1.55;display:flex;flex-direction:column;justify-content:center}
 .hint b{color:var(--line);font-weight:500}
 /* write mode: the page */
-#page{transition:transform .28s cubic-bezier(.2,.8,.2,1),background-color .4s;position:absolute;left:50%;top:26px;bottom:44px;width:640px;margin-left:-320px;background:#F6F6F3;color:#141414;overflow:hidden;display:none;
+#page{transition:transform .28s cubic-bezier(.2,.8,.2,1),background-color .4s,opacity .55s cubic-bezier(.4,0,.2,1);position:absolute;left:50%;top:26px;bottom:44px;width:640px;margin-left:-320px;background:#F6F6F3;color:#141414;overflow:hidden;display:none;
   box-shadow:0 1px 0 #fff inset,0 30px 60px -20px #000}
 #page .in{padding:70px 64px 0 118px;font:400 14.6px/17.5px "Courier Prime",monospace;white-space:pre-wrap;outline:none}
 #page .in div{min-height:17.5px;transition:background .2s,color .25s}
@@ -205,7 +213,12 @@ function paintKnobs() {
 /* ---------- drawing ---------- */
 const cv = document.getElementById('cv'), g = cv.getContext('2d'), stage = document.getElementById('stage');
 let W = 0, H = 0, DPR = 1;
-function fit() { const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+const GL = document.createElement('canvas'), gg = GL.getContext('2d');
+function fit() { const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); GL.width = Math.ceil(W / 4); GL.height = Math.ceil(H / 4); }
+// phosphor: a soft bloom of the line work, so the drawing sits on a lit display rather than on paper
+const GLOW = { atlas: .55, develop: .6, write: .3, visuals: .32, sequence: .55, breakdown: .14 };
+function bloom() { gg.clearRect(0, 0, GL.width, GL.height); gg.filter = 'blur(2.2px)'; gg.drawImage(cv, 0, 0, GL.width, GL.height); gg.filter = 'none';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = GLOW[mode] * (.35 + .65 * power); g.imageSmoothingQuality = 'high'; g.drawImage(GL, 0, 0, cv.width, cv.height); g.restore(); }
 const C = { line: '#E8E8E4', dim: '#77777A', faint: '#2A2A2D', mid: '#4A4A4E', sig: '#F0561F', bg: '#0A0A0B' };
 const ln = (x0, y0, x1, y1, c = C.line, w = 1) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
 const circ = (x, y, r, c = C.line, w = 1, fill) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (c) { g.strokeStyle = c; g.lineWidth = w; g.stroke(); } };
@@ -223,19 +236,25 @@ function atlas() {
   const L = { x: w * .27, y: cy - R0 * .05 }, Rr = { x: w * .74, y: cy - R0 * .05 };
   const tot = S.reduce((a, s) => a + s.len, 0), wr = S.slice(0, WRITTEN).reduce((a, s) => a + s.len, 0);
   const rFull = R0 * .93, rad = f => Math.sqrt(hub * hub * 1.6 + (rFull * rFull - hub * hub * 1.6) * f);
-  // reel flanges
-  [[L, 1], [Rr, -1]].forEach(([p, dir]) => {
-    circ(p.x, p.y, R0, C.mid); circ(p.x, p.y, R0 - 3, C.faint);
-    for (let k = 0; k < 3; k++) { const a = spin * dir + k * Math.PI * 2 / 3; g.save(); g.translate(p.x, p.y); g.rotate(a);
-      g.strokeStyle = C.mid; g.beginPath(); g.arc(0, 0, R0 * .78, -.55, .55); g.arc(0, 0, hub * 1.7, .9, -.9, true); g.closePath(); g.stroke(); g.restore(); }
-    circ(p.x, p.y, hub, C.line); circ(p.x, p.y, hub * .45, C.dim);
-    for (let k = 0; k < 3; k++) { const a = spin * dir + k * 2.094 + .5; ln(p.x + Math.cos(a) * hub * .45, p.y + Math.sin(a) * hub * .45, p.x + Math.cos(a) * hub * .8, p.y + Math.sin(a) * hub * .8, C.line); }
-  });
-  // take-up reel: one wrap per written scene
+  // the tape pack first: take-up reel, one wrap per written scene; supply reel, what is left to write
+  const pack = (p, r) => { const gr = g.createRadialGradient(p.x, p.y, hub, p.x, p.y, r); gr.addColorStop(0, '#0d0d0f'); gr.addColorStop(1, '#19191c'); circ(p.x, p.y, r, null, 0, gr); };
+  pack(L, rad(wr / tot)); pack(Rr, rad(Math.max(.02, (tot - wr) / tot)));
   let acc = 0;
-  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot); circ(L.x, L.y, r, i === cur ? C.sig : (S[i].rev ? C.line : '#8d8d90'), i === cur ? 1.6 : .7); }
-  // supply reel: the unwritten remainder, drawn as faint wraps
-  let left = tot - wr; for (let i = N - 1, a2 = 0; i >= WRITTEN; i--) { a2 += S[i].len; circ(Rr.x, Rr.y, rad(a2 / tot), '#3a3a3e', .7); }
+  for (let i = 0; i < WRITTEN; i++) { acc += S[i].len; const r = rad(acc / tot); circ(L.x, L.y, r, i === cur ? C.sig : (S[i].rev ? '#d9d9d5' : '#7d7d80'), i === cur ? 1.8 : .6); }
+  for (let i = N - 1, a2 = 0; i >= WRITTEN; i--) { a2 += S[i].len; circ(Rr.x, Rr.y, rad(a2 / tot), '#3a3a3e', .6); }
+  // then the flange over it: an aluminium disc with three windows; the pack reads clearly only through the windows
+  [[L, 1], [Rr, -1]].forEach(([p, dir]) => {
+    g.save(); g.translate(p.x, p.y); g.rotate(spin * dir);
+    g.beginPath(); g.arc(0, 0, R0, 0, Math.PI * 2);
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3, r1 = R0 * .84, r0 = hub * 1.9, s1 = .5, s0 = .78;
+      g.moveTo(Math.cos(a - s1) * r1, Math.sin(a - s1) * r1); g.arc(0, 0, r1, a - s1, a + s1); g.lineTo(Math.cos(a + s0) * r0, Math.sin(a + s0) * r0); g.arc(0, 0, r0, a + s0, a - s0, true); g.closePath(); }
+    g.fillStyle = 'rgba(16,16,18,.78)'; g.fill('evenodd'); g.strokeStyle = '#5a5a5e'; g.lineWidth = 1; g.stroke();
+    circ(0, 0, R0 - 4, '#242427', 1);
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; ln(Math.cos(a) * (R0 - 4), Math.sin(a) * (R0 - 4), Math.cos(a) * (R0 - 1), Math.sin(a) * (R0 - 1), '#3c3c40', 1); }
+    circ(0, 0, hub, C.line, 1, '#0c0c0e'); circ(0, 0, hub * .45, C.dim);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; ln(Math.cos(a) * hub * .45, Math.sin(a) * hub * .45, Math.cos(a) * hub * .8, Math.sin(a) * hub * .8, C.line); }
+    g.restore();
+  });
   // tape path: reel edge → guide → head → capstan → guide → reel
   const rL = rad(wr / tot), rR = rad(Math.max(.02, (tot - wr) / tot));
   const gy = cy + R0 * 1.42, G1 = { x: w * .16, y: gy }, G2 = { x: w * .85, y: gy }, HEAD = { x: w * .5, y: gy + 14 };
@@ -288,19 +307,21 @@ function develop() {
     circ(x0 - 26, y, 7, on ? C.sig : C.dim); ln(x0 - 19, y, x0, y, C.dim); hit(20, y - 14, x0 - 20, 28, () => { if (K.develop[0] === c) { pluck = 0; SFX.pluck(c, K.develop[2]); } else set(0, c); });
     txt(name.toLowerCase(), x0 - 44, y + 4, { a: 'right', c: on ? C.line : C.dim, f: '400 13px "DM Sans"' });
     const amp = on ? Math.sin(t * 42) * 11 * Math.exp(-pluck * 2.4) : 0;
-    g.lineWidth = 1; g.strokeStyle = on ? C.line : '#9a9a9d'; g.beginPath(); g.moveTo(x0, y);
     const pts = [[x0, y]]; for (let i = 0; i < N; i++) { const x = sx(i); pts.push([x, (i >= a0 && i < a1 ? yOf(c, i) : y) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0))]); } pts.push([x1, y]);
-    for (let k = 1; k < pts.length - 1; k++) { const mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2; g.quadraticCurveTo(pts[k][0], pts[k][1], mx, my); }
-    g.lineTo(x1, y); g.stroke();
+    // one smooth curve through the scenes (Catmull-Rom), sampled so the wound stretches can follow it exactly
+    const yAt = x => { let k = 0; while (k < pts.length - 2 && pts[k + 1][0] < x) k++; const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(pts.length - 1, k + 2)], u = Math.max(0, Math.min(1, (x - p1[0]) / ((p2[0] - p1[0]) || 1)));
+      return .5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u * u + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u * u * u); };
+    const trace = (xa, xb) => { g.beginPath(); g.moveTo(xa, yAt(xa)); for (let x = xa + 2; x < xb; x += 2) g.lineTo(x, yAt(x)); g.lineTo(xb, yAt(xb)); g.stroke(); };
+    g.lineJoin = 'round'; g.lineWidth = 1; g.strokeStyle = on ? C.line : '#8e8e91'; trace(x0, x1);
     // wound where the character is in the scene
     for (let i = 0; i < Math.min(WRITTEN, N); i++) if (S[i].cast[c] && i >= a0 && i < a1) { const x = sx(i), yy = yOf(c, i) + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0)), wd = S[i].len / 16 / pages(N) * (x1 - x0) * .9;
-      for (let u = -wd; u <= wd; u += 2.2) ln(x + u, yy - 2.2, x + u + 1.2, yy + 2.2, i === cur ? C.sig : (on ? C.line : '#7a7a7e'), .8); }
+      void yy; g.lineCap = 'round'; g.strokeStyle = i === cur ? C.sig : (on ? C.line : '#a2a2a5'); g.lineWidth = on || i === cur ? 3.4 : 2.6; trace(x - wd, x + wd); g.lineCap = 'butt'; }
     // clash pins: where two strings are pulled together and heat is high
-    for (let i = 0; i < WRITTEN; i++) if (S[i].cast[c] && S[i].heat > .72 && i >= a0 && i < a1) { const d = S[i].cast.findIndex((o, k) => o && k > c); if (d > 0) { const x = sx(i); ln(x, yOf(c, i), x, yOf(d, i), i === cur ? C.sig : C.mid, 1); circ(x, yOf(c, i), 2, null, 1, i === cur ? C.sig : C.line); circ(x, yOf(d, i), 2, null, 1, i === cur ? C.sig : C.line); } }
+    for (let i = 0; i < WRITTEN; i++) if (S[i].cast[c] && S[i].heat > .72 && i >= a0 && i < a1) { const d = S[i].cast.findIndex((o, k) => o && k > c); if (d > 0) { const x = sx(i); const ya = yAt(x), yb = yOf(d, i); ln(x, ya, x, yb, i === cur ? C.sig : '#4e4e52', 1); circ(x, ya, 2.2, null, 1, i === cur ? C.sig : C.line); circ(x, yb, 2.2, null, 1, i === cur ? C.sig : C.line); } }
     txt(`${S.slice(0, WRITTEN).filter(s => s.cast[c]).length} sc`, x1 + 12, y + 4, { f: '400 10px "DM Mono"' });
   });
   // the unwritten stretch is bare string
-  const xw = sx(WRITTEN - 1) + 10; g.fillStyle = '#0A0A0BAA'; g.fillRect(xw, top - 10, x1 - xw - 2, H - top - 60);
+  const xw = sx(WRITTEN - 1) + 10, fade = g.createLinearGradient(xw, 0, xw + 80, 0); fade.addColorStop(0, 'rgba(10,10,11,0)'); fade.addColorStop(1, 'rgba(10,10,11,.72)'); g.fillStyle = fade; g.fillRect(xw, top - 10, x1 - xw - 2, H - top - 60);
   txt('not yet written', (xw + x1) / 2, H - 60, { a: 'center', f: 'italic 400 15px "Instrument Serif"', c: C.mid });
   num(0, x0 - 26, top + who * gap - 22); num(1, fx, H - 60); num(2, x1 + 22, top - 24); num(3, x0 + 20, top - 44);
   txt(`scene ${cur + 1} · ${S[cur].head}`, x0, H - 14, { f: '400 12px "Courier Prime"', c: C.line });
@@ -338,77 +359,132 @@ function write() {
 /* VISUALS: colour script in light only */
 function frameLight(s, i) { const night = s.tod === 'NIGHT', dusk = /DUSK|DAWN/.test(s.tod); return { base: night ? .1 : dusk ? .32 : .62, key: night ? .55 + s.heat * .35 : .75 + s.heat * .2 }; }
 function paintFrame(s, i, x, y, fw, fh, ex = .5, ct = .5) {
-  const L = frameLight(s, i), k = v => Math.max(0, Math.min(1, .5 + (v - .5) * (.6 + ct * 1.2) + (ex - .5) * .5)), gv = (n, a = 1) => { const q = Math.round(k(n) * 236); return `rgba(${q},${q},${q + 2},${a})`; };
-  const hs = ((i * 2654435761) >>> 0) / 4294967296;
+  // each frame is a shot lit the way the scene is lit: a window by day, a practical by night, a low sun at dusk and dawn, the sky outside
+  const L = frameLight(s, i), k = v => Math.max(0, Math.min(1, .5 + (v - .5) * (.6 + ct * 1.2) + (ex - .5) * .5)), gv = (n, a = 1) => { const q = Math.round(k(n) * 238); return `rgba(${q},${q},${q + 2},${a})`; };
+  const hs = ((i * 2654435761) >>> 0) / 4294967296, hs2 = ((i * 40503 + 17) % 97) / 97, dusk = /DUSK|DAWN/.test(s.tod), night = s.tod === 'NIGHT';
+  const lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
+  const rad = (cx, cy, r, st) => { const q = g.createRadialGradient(cx, cy, 0, cx, cy, r); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
   g.save(); g.beginPath(); g.rect(x, y, fw, fh); g.clip();
-  if (s.ext) { // sky and ground, sun or moon low on the horizon
-    const sky = g.createLinearGradient(0, y, 0, y + fh * .62); sky.addColorStop(0, gv(L.base * .7)); sky.addColorStop(1, gv(L.key * (s.tod === 'NIGHT' ? .4 : 1))); g.fillStyle = sky; g.fillRect(x, y, fw, fh);
-    const sx = x + fw * (.2 + hs * .6), sy = y + fh * .58; const glow = g.createRadialGradient(sx, sy, 0, sx, sy, fw * .35); glow.addColorStop(0, gv(L.key, .9)); glow.addColorStop(1, gv(L.key, 0)); g.fillStyle = glow; g.fillRect(x, y, fw, fh);
-    g.fillStyle = gv(L.base * .25); g.beginPath(); g.moveTo(x, y + fh * .64); for (let u = 0; u <= 1.001; u += .1) g.lineTo(x + fw * u, y + fh * (.6 + .05 * Math.sin(u * 9 + hs * 20))); g.lineTo(x + fw, y + fh); g.lineTo(x, y + fh); g.fill();
-  } else if (s.tod === 'NIGHT') { // one practical lamp, a pool of light
-    g.fillStyle = gv(L.base * .5); g.fillRect(x, y, fw, fh);
-    const lx = x + fw * (.2 + hs * .6), ly = y + fh * (.3 + hs * .25), pool = g.createRadialGradient(lx, ly + fh * .25, 0, lx, ly + fh * .25, fw * (.22 + s.heat * .2)); pool.addColorStop(0, gv(L.key, .95)); pool.addColorStop(1, gv(L.key, 0)); g.fillStyle = pool; g.fillRect(x, y, fw, fh);
-    g.fillStyle = gv(1); g.beginPath(); g.arc(lx, ly, 1.4, 0, 7); g.fill();
-  } else { // a window, and the light it throws across the floor
-    const room = g.createLinearGradient(x, 0, x + fw, 0); room.addColorStop(0, gv(L.base * .9)); room.addColorStop(1, gv(L.base * .45)); g.fillStyle = room; g.fillRect(x, y, fw, fh);
-    const wx = x + fw * (.1 + hs * .45), ww = fw * .07, wy = y + fh * .1, wh = fh * .52;
-    g.save(); g.shadowColor = gv(L.key); g.shadowBlur = fw * .09; g.fillStyle = gv(L.key); g.fillRect(wx, wy, ww, wh); g.fillRect(wx + ww * 1.5, wy, ww, wh); g.restore();
-    const fl = g.createLinearGradient(0, y + fh * .7, 0, y + fh); fl.addColorStop(0, gv(L.key * .8, .15)); fl.addColorStop(1, gv(L.key * .9, .6)); g.fillStyle = fl;
-    g.beginPath(); g.moveTo(wx, y + fh * .7); g.lineTo(wx + ww * 2.5, y + fh * .7); g.lineTo(wx + ww * 2.5 + fw * .3, y + fh); g.lineTo(wx + fw * .2, y + fh); g.fill();
+  const hz = y + fh * (.58 + hs2 * .1);                                          // horizon or floor line
+  if (s.ext) {
+    g.fillStyle = lin(0, y, 0, hz, [[0, gv(night ? .02 : L.base * .55)], [1, gv(night ? .12 : dusk ? L.key : L.key * .9)]]); g.fillRect(x, y, fw, fh);
+    const sx = x + fw * (.18 + hs * .64);
+    if (night) { const my = y + fh * .22; g.fillStyle = gv(.9); g.beginPath(); g.arc(sx, my, fh * .07, 0, 7); g.fill(); g.fillStyle = gv(.04); g.beginPath(); g.arc(sx + fh * .03, my - fh * .015, fh * .065, 0, 7); g.fill();
+      g.fillStyle = rad(sx, my, fh * .35, [[0, gv(.5, .25)], [1, gv(.5, 0)]]); g.fillRect(x, y, fw, fh); }
+    else { const sy = dusk ? hz - fh * .02 : y + fh * (.16 + hs2 * .14), sr = dusk ? fh * .13 : fh * .06;
+      g.fillStyle = rad(sx, sy, fw * (dusk ? .55 : .32), [[0, gv(1, .85)], [.25, gv(L.key, .35)], [1, gv(L.key, 0)]]); g.fillRect(x, y, fw, fh);
+      g.fillStyle = gv(1); g.beginPath(); g.arc(sx, sy, sr, 0, 7); g.fill(); }
+    // the land: a skyline for the city, low hills or water elsewhere
+    g.fillStyle = gv(night ? .03 : L.base * .18);
+    if (/FERRY|RIVER/.test(s.head)) { g.fillRect(x, hz, fw, fh); g.fillStyle = lin(0, hz, 0, y + fh, [[0, gv(L.key, .5)], [1, gv(L.key, 0)]]);
+      g.fillRect(sx - fw * .03, hz, fw * .06, fh); for (let q = 0; q < 6; q++) { g.fillStyle = gv(L.key, .3); g.fillRect(sx - fw * (.05 + q * .012), hz + 3 + q * q * 1.2, fw * (.1 + q * .024), 1); } }
+    else if (hs > .45) { g.beginPath(); g.moveTo(x, y + fh); let xx = x; while (xx < x + fw) { const bw = fw * (.04 + ((xx * 7.31 + i) % 1) * .07), bh = fh * (.06 + (((xx * 3.7 + i * 1.3) % 1)) * .22); g.lineTo(xx, hz - bh); g.lineTo(xx + bw, hz - bh); xx += bw; } g.lineTo(x + fw, y + fh); g.fill();
+      if (!dusk && night) for (let q = 0; q < 9; q++) { g.fillStyle = gv(.8, .7); g.fillRect(x + fw * ((q * .137 + hs) % 1), hz - fh * (.04 + (q * .07 % .14)), 1.2, 1.2); } }
+    else { g.beginPath(); g.moveTo(x, y + fh); for (let u = 0; u <= 1.001; u += .05) g.lineTo(x + fw * u, hz - fh * (.04 + .05 * Math.sin(u * 6 + hs * 20) + .03 * Math.sin(u * 17 + i))); g.lineTo(x + fw, y + fh); g.fill(); }
+  } else if (night) {                                                             // a practical: shade, cone, pool on the floor
+    g.fillStyle = gv(L.base * .35); g.fillRect(x, y, fw, fh);
+    const lx = x + fw * (.2 + hs * .6), ly = y + fh * (.16 + hs2 * .12), sw2 = fw * .05, floor = hz + fh * .12;
+    g.fillStyle = lin(0, ly, 0, floor, [[0, gv(L.key, .26)], [1, gv(L.key, .03)]]); g.beginPath(); g.moveTo(lx - sw2 * .7, ly + fh * .05); g.lineTo(lx + sw2 * .7, ly + fh * .05); g.lineTo(lx + fw * .2, floor); g.lineTo(lx - fw * .2, floor); g.fill();
+    g.fillStyle = rad(lx, floor, fw * (.2 + s.heat * .12), [[0, gv(L.key, .85)], [1, gv(L.key, 0)]]); g.save(); g.translate(0, floor); g.scale(1, .22); g.fillRect(x, (y - floor) / .22, fw, fh / .22 * 2); g.restore();
+    ln(lx, y, lx, ly, gv(.35), 1); g.fillStyle = gv(.08); g.beginPath(); g.moveTo(lx - sw2 * .4, ly); g.lineTo(lx + sw2 * .4, ly); g.lineTo(lx + sw2 * .75, ly + fh * .06); g.lineTo(lx - sw2 * .75, ly + fh * .06); g.fill();
+    g.fillStyle = gv(1); g.fillRect(lx - sw2 * .6, ly + fh * .058, sw2 * 1.2, 1.4);
+  } else {                                                                        // a window: by day a cross of panes and its print on the floor; at dusk and dawn, blinds and a long raking bar
+    g.fillStyle = lin(x, 0, x + fw, 0, [[0, gv(L.base * .75)], [1, gv(L.base * .35)]]); g.fillRect(x, y, fw, fh);
+    g.fillStyle = gv(L.base * .22); g.fillRect(x, hz, fw, fh);
+    const wx = x + fw * (.08 + hs * .5), ww = fw * (dusk ? .24 : .2), wy = y + fh * .1, wh = hz - wy - fh * .06;
+    g.fillStyle = rad(wx + ww / 2, wy + wh / 2, ww * 1.6, [[0, gv(L.key, .45)], [1, gv(L.key, 0)]]); g.fillRect(x, y, fw, fh);
+    g.fillStyle = lin(wx, wy, wx + ww, wy + wh, [[0, gv(L.key)], [1, gv(L.key * .82)]]); g.fillRect(wx, wy, ww, wh);
+    g.fillStyle = gv(L.key * .62, .8);
+    if (dusk) { for (let q = wy + 2.5; q < wy + wh; q += 3.4) g.fillRect(wx, q, ww, .9);
+      g.fillStyle = lin(wx, 0, x + fw, 0, [[0, gv(L.key, .55)], [1, gv(L.key, 0)]]); for (let q = 0; q < 5; q++) g.fillRect(wx + ww, wy + wh * .35 + q * 3, fw, 1.4); }
+    else { g.fillRect(wx + ww * .5 - .4, wy, .8, wh); g.fillRect(wx, wy + wh * .38, ww, .8);
+      // the window's print on the floor, skewed away from it, with the mullion's shadow
+      const fy0 = hz + 1, fy1 = y + fh, sk = fw * (.18 + hs2 * .1);
+      g.fillStyle = lin(0, fy0, 0, fy1, [[0, gv(L.key, .3)], [1, gv(L.key, .7)]]); g.beginPath(); g.moveTo(wx, fy0); g.lineTo(wx + ww, fy0); g.lineTo(wx + ww + sk + fw * .05, fy1); g.lineTo(wx + sk - fw * .02, fy1); g.fill();
+      g.strokeStyle = gv(L.base * .25); g.lineWidth = 1.2; g.beginPath(); g.moveTo(wx + ww / 2, fy0); g.lineTo(wx + ww / 2 + sk + fw * .015, fy1); g.stroke(); }
+    ln(x, hz + .5, x + fw, hz + .5, gv(L.base * .5), 1);
   }
+  // the lens: a soft falloff to the corners and a breath of grain
+  g.fillStyle = rad(x + fw / 2, y + fh / 2, Math.hypot(fw, fh) * .58, [[.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]); g.fillRect(x, y, fw, fh);
+  for (let q = 0; q < fw * fh / 90; q++) { const v = ((q * 9301 + i * 49297 + Math.floor(t * 12) * 233) % 233280) / 233280, u = ((q * 4871 + i * 7) % 1000) / 1000; g.fillStyle = v > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.fillRect(x + u * fw, y + v * fh, 1, 1); }
   g.restore();
 }
 function visuals() {
-  const [cur, ex, ct, act] = K.visuals, cols = 12, pad = 60, fw = (W - pad * 2) / cols - 8, fh = fw * .42, rows = Math.ceil(N / cols);
-  const y0 = Math.max(56, (H - rows * (fh + 30) - 80) / 2);
+  const [cur, ex, ct, act] = K.visuals, pad = 56, gap = 10, lab = 22, AR = .46, curveH = 120, headH = 50;
+  let cols = 8; for (const c of [8, 9, 10, 11, 12]) { cols = c; const fw = (W - pad * 2 - gap * (c - 1)) / c; if (Math.ceil(N / c) * (fw * AR + lab) + curveH + headH < H - 30) break; }
+  const fw = (W - pad * 2 - gap * (cols - 1)) / cols, fh = fw * AR, rows = Math.ceil(N / cols), rowH = fh + lab;
+  const y0 = Math.max(headH + 10, (H - rows * rowH - curveH - headH) / 2 + headH);
+  const at = i => [pad + (i % cols) * (fw + gap), y0 + Math.floor(i / cols) * rowH];
   for (let i = 0; i < N; i++) {
-    const c = i % cols, r = Math.floor(i / cols), x = pad + c * (fw + 8), y = y0 + r * (fh + 30), s = S[i];
-    const inAct = !act || (i >= ACTS[act - 1] && i < (ACTS[act] ?? N));
-    g.globalAlpha = inAct ? 1 : .25;
-    if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct);
-    } else { g.strokeStyle = C.faint; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
+    const [x, y] = at(i), s = S[i], inAct = !act || (i >= ACTS[act - 1] && i < (ACTS[act] ?? N)), on = i === cur;
+    g.globalAlpha = inAct ? 1 : .22;
+    if (i < WRITTEN) { paintFrame(s, i, x, y, fw, fh, ex, ct); g.strokeStyle = '#2c2c30'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); }
+    else { g.setLineDash([2, 3]); g.strokeStyle = '#2e2e32'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, fw - 1, fh - 1); g.setLineDash([]); txt(s.tod.toLowerCase(), x + fw / 2, y + fh / 2 + 3, { a: 'center', f: '400 9px "DM Mono"', c: '#3a3a3e' }); }
     hit(x, y, fw, fh, selScene(i));
-    txt(String(i + 1), x, y + fh + 13, { f: '400 9px "DM Mono"', c: i === cur ? C.sig : C.mid });
-    if (ACTS.includes(i)) txt(['I', 'IIa', 'IIb', 'III'][ACTS.indexOf(i)], x + fw - 2, y + fh + 14, { a: 'right', f: 'italic 400 13px "Instrument Serif"', c: C.dim });
+    txt(String(i + 1).padStart(2, '0'), x, y + fh + 13, { f: '400 9px "DM Mono"', c: on ? C.sig : C.mid });
+    if (fw > 96) txt(s.head.split(' – ')[0].replace(/^(INT|EXT)\. /, '').toLowerCase(), x + 20, y + fh + 13, { f: '400 9.5px "DM Sans"', c: on ? C.line : '#4f4f53' });
+    if (ACTS.includes(i)) { txt(['I', 'IIa', 'IIb', 'III'][ACTS.indexOf(i)], x + fw, y + fh + 14, { a: 'right', f: 'italic 400 13px "Instrument Serif"', c: C.dim }); ln(x - gap / 2, y - 2, x - gap / 2, y + fh + 2, C.sig, 1); }
     g.globalAlpha = 1;
   }
-  { const [qx, qy] = lerpPos(curF, i => [pad + (i % cols) * (fw + 8), y0 + Math.floor(i / cols) * (fh + 30)]); g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(qx - 3, qy - 3, fw + 6, fh + 6); }
-  // value curve: brightness through the film, like Lasseter's read of Toy Story
-  const cy = y0 + rows * (fh + 30) + 50; ln(pad, cy, W - pad, cy, C.faint);
-  g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath();
-  for (let i = 0; i < WRITTEN; i++) { const L = frameLight(S[i]), x = pad + i / (N - 1) * (W - pad * 2), y = cy - (L.base * .6 + L.key * .4) * 44; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-  const xc = pad + cur / (N - 1) * (W - pad * 2); circ(xc, cy - (frameLight(S[cur]).base * .6 + frameLight(S[cur]).key * .4) * 44, 3, null, 1, C.sig);
-  txt('light through the film', pad, cy + 18); txt(`${cur + 1} · ${S[cur].head}`, W - pad, cy + 18, { a: 'right', c: C.line, f: '400 12px "Courier Prime"' });
-  num(0, pad + (cur % cols) * (fw + 8) + fw - 4, y0 + Math.floor(cur / cols) * (fh + 30) - 4); numl(1, 'exposure', pad + 8, y0 - 24); numl(2, 'contrast', pad + 98, y0 - 24); numl(3, 'act', pad + 186, y0 - 24);
+  { const [qx, qy] = lerpPos(curF, at); g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(qx - 3.5, qy - 3.5, fw + 7, fh + 7); }
+  // the value line: how bright the film is, scene by scene, read like sheet music
+  const cy = y0 + rows * rowH + curveH - 34, top = cy - 60, xs = i => pad + (i + .5) / N * (W - pad * 2), val = i => { const L = frameLight(S[i]); return L.base * .6 + L.key * .4; };
+  ln(pad, cy, W - pad, cy, C.faint);
+  g.beginPath(); g.moveTo(xs(0), cy); for (let i = 0; i < WRITTEN; i++) g.lineTo(xs(i), cy - val(i) * 60); g.lineTo(xs(WRITTEN - 1), cy); g.closePath();
+  g.fillStyle = (() => { const q = g.createLinearGradient(0, top, 0, cy); q.addColorStop(0, 'rgba(232,232,228,.16)'); q.addColorStop(1, 'rgba(232,232,228,0)'); return q; })(); g.fill();
+  g.strokeStyle = C.line; g.lineWidth = 1; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < WRITTEN; i++) { const x = xs(i), y = cy - val(i) * 60; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  for (let i = 0; i < N; i++) ln(xs(i), cy, xs(i), cy + (ACTS.includes(i) ? 7 : 3), i < WRITTEN ? C.dim : C.faint);
+  const xc = lerpPos(curF, i => [xs(i)])[0], yc = cy - val(Math.round(curF)) * 60; ln(xc, yc, xc, cy, 'rgba(240,86,31,.5)', 1); circ(xc, yc, 3, null, 1, C.sig);
+  txt('light through the film', pad, cy + 22); txt(`${cur + 1} · ${S[cur].head}`, W - pad, cy + 22, { a: 'right', c: C.line, f: '400 12px "Courier Prime"' });
+  const [nx, ny] = at(cur); num(0, nx + fw - 4, ny - 4); numl(1, 'exposure', pad + 8, y0 - 26); numl(2, 'contrast', pad + 98, y0 - 26); numl(3, 'act', pad + 186, y0 - 26);
   txt('colour script', W - pad, y0 - 20, { a: 'right', f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
 
 /* SEQUENCE: flatbed, seen from above */
 function sequence() {
-  const [cur, sync, fps, trim] = K.sequence, cx = W / 2, R = Math.min(W * .095, H * .19), f = lerpPos(curF, i => [pages(i + 1)])[0] / pages(N);
-  const PL = [[W * .16, 34 + R, f, 'picture · cut'], [W * .84, 34 + R, 1 - f, 'picture · uncut'], [W * .16, H - 30 - R, f, 'sound · cut'], [W * .84, H - 30 - R, 1 - f, 'sound · uncut']];
-  const rrOf = q => R * .18 + R * .8 * Math.sqrt(.03 + q * .97);
-  PL.forEach(([x, y, q, name], k) => { circ(x, y, R + 6, C.mid); const rr = rrOf(q), dir = k % 2 ? -1 : 1;
-    for (let r = R * .18; r < rr; r += 2.4) circ(x, y, r, k < 2 ? '#56565a' : '#3c3c40', .6);
-    circ(x, y, R * .14, C.line); for (let j = 0; j < 3; j++) { const a = spin * dir * 2 + j * 2.094; ln(x + Math.cos(a) * R * .05, y + Math.sin(a) * R * .05, x + Math.cos(a) * R * .13, y + Math.sin(a) * R * .13, C.line); }
-    txt(name, x, k < 2 ? y - R - 14 : y + R + 22, { a: 'center' }); });
+  const [cur, sync, fps, trim] = K.sequence, cx = W / 2, R = Math.min(W * .088, H * .2), f = lerpPos(curF, i => [pages(i + 1)])[0] / pages(N);
+  const PL = [[W * .14, 40 + R, f, 'picture · cut'], [W * .86, 40 + R, 1 - f, 'picture · uncut'], [W * .14, H - 44 - R, f, 'sound · cut'], [W * .86, H - 44 - R, 1 - f, 'sound · uncut']];
+  const rrOf = q => R * .2 + R * .78 * Math.sqrt(.03 + q * .97);
+  PL.forEach(([x, y, q, name], k) => { const rr = rrOf(q), dir = k % 2 ? -1 : 1, pic = k < 2;
+    // the platter: a turned aluminium disc, six spokes, then the film pancake lying on it
+    const pg = g.createRadialGradient(x - R * .3, y - R * .4, R * .1, x, y, R + 10); pg.addColorStop(0, '#151517'); pg.addColorStop(1, '#0b0b0c'); circ(x, y, R + 10, '#38383c', 1, pg); circ(x, y, R + 6, '#1f1f22', 1);
+    for (let j = 0; j < 6; j++) { const a = spin * dir * 2 + j * Math.PI / 3; ln(x + Math.cos(a) * rr, y + Math.sin(a) * rr, x + Math.cos(a) * (R + 4), y + Math.sin(a) * (R + 4), '#242427', 1); }
+    const pk = g.createRadialGradient(x, y, R * .15, x, y, rr); pk.addColorStop(0, '#0e0e10'); pk.addColorStop(1, pic ? '#232326' : '#1a1a1d'); circ(x, y, rr, null, 0, pk);
+    for (let r = R * .22; r < rr; r += 2.2) circ(x, y, r, (Math.round(r / 2.2) % 3) ? (pic ? '#2e2e32' : '#27272a') : (pic ? '#3e3e42' : '#333337'), .6);
+    circ(x, y, rr, pic ? '#8a8a8e' : '#5c5c60', 1);
+    circ(x, y, R * .16, C.line, 1, '#0c0c0e'); circ(x, y, R * .06, C.dim); for (let j = 0; j < 3; j++) { const a = spin * dir * 2 + j * 2.094; ln(x + Math.cos(a) * R * .07, y + Math.sin(a) * R * .07, x + Math.cos(a) * R * .14, y + Math.sin(a) * R * .14, C.line); }
+    txt(name, x, k < 2 ? y - R - 18 : y + R + 26, { a: 'center' }); txt(`${(q * pages(N)).toFixed(0)} min`, x, k < 2 ? y - R - 4 + 0 : y + R + 40, { a: 'center', f: '400 9px "DM Mono"', c: C.mid }); });
   // picture path: off the reels, over rollers, under the prism
   const py = PL[0][1] + R * .7, rx0 = W * .3, rx1 = W * .7;
   const roller = (x, y) => { circ(x, y, 7, C.dim); circ(x, y, 1.5, null, 1, C.dim); };
   g.strokeStyle = C.line; g.lineWidth = 1.1; g.beginPath(); g.moveTo(PL[0][0], PL[0][1] + rrOf(PL[0][2])); g.lineTo(rx0, py - 7 + 7); g.lineTo(rx1, py); g.lineTo(PL[1][0], PL[1][1] + rrOf(PL[1][2])); g.stroke(); roller(rx0, py + 7); roller(rx1, py + 7);
-  const scW = Math.min(rx1 - rx0 - 60, (py - 70) * 2), scH = scW / 2, sx = cx - scW / 2, sy = py - 24 - scH;
+  const scW = Math.min(rx1 - rx0 - 60, (py - 80) * 2.1), scH = scW / 2, sx = cx - scW / 2, sy = py - 24 - scH;
   g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(sx - 12, sy - 12, scW + 24, scH + 24); ln(sx - 12, py - 12, sx + scW + 12, py - 12, C.mid);
   paintFrame(S[cur], cur, sx, sy, scW, scH);
-  for (let x = rx0 + 10 - (spin * 30 % 14); x < rx1 - 10; x += 14) { g.strokeStyle = '#5a5a5e'; g.strokeRect(x, py + 3, 9, 8); }
+  // the film band under the prism: real frames of the scenes either side, moving as you shuttle
+  { const fb = 40, fwp = fb * 1.5, by = py + 2, band0 = rx0 + 14, band1 = rx1 - 14; g.save(); g.beginPath(); g.rect(band0, by, band1 - band0, fb + 12); g.clip();
+    g.fillStyle = '#0d0d0f'; g.fillRect(band0, by, band1 - band0, fb + 12);
+    for (let x = band0 - (spin * 60 % 9); x < band1; x += 9) { g.fillStyle = '#2a2a2e'; g.fillRect(x, by + 2, 4, 3); g.fillRect(x, by + fb + 7, 4, 3); }
+    const fi = Math.floor(curF), fr = curF - fi;
+    for (let j = -8; j <= 8; j++) { const i = fi + j, x = cx - fwp / 2 + (j - fr) * (fwp + 3); if (i < 0 || i >= N || x > band1 || x + fwp < band0) continue;
+      if (i < WRITTEN) paintFrame(S[i], i, x, by + 6, fwp, fb, .5, .5); else { g.strokeStyle = '#2a2a2e'; g.strokeRect(x + .5, by + 6.5, fwp - 1, fb - 1); }
+      if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1; g.strokeRect(x - 1, by + 5, fwp + 2, fb + 2); } }
+    const sh = g.createLinearGradient(band0, 0, band1, 0); sh.addColorStop(0, '#0a0a0b'); sh.addColorStop(.18, 'rgba(10,10,11,0)'); sh.addColorStop(.82, 'rgba(10,10,11,0)'); sh.addColorStop(1, '#0a0a0b'); g.fillStyle = sh; g.fillRect(band0, by, band1 - band0, fb + 12);
+    g.restore(); }
   txt(S[cur].head, sx - 12, sy - 22, { f: '400 12px "Courier Prime"', c: C.line }); txt(`scene ${cur + 1}`, sx + scW + 12, sy - 22, { a: 'right' });
   // sound path, the waveform slipping by sync
-  const wy = py + 90;
+  const wy = py + 112;
   g.strokeStyle = C.line; g.beginPath(); g.moveTo(PL[2][0], PL[2][1] - rrOf(PL[2][2])); g.lineTo(rx0, wy); g.lineTo(rx1, wy); g.lineTo(PL[3][0], PL[3][1] - rrOf(PL[3][2])); g.stroke(); roller(rx0, wy - 7); roller(rx1, wy - 7);
-  const dia = S[cur].lines.filter(l => l[0] === 'dial').length; g.strokeStyle = '#cfcfcb'; g.lineWidth = 1; g.beginPath();
-  for (let x = rx0 + 14; x < rx1 - 14; x += 2) { const ph = (x - cx) * .05 + sync * .9 + spin * 4, q = Math.abs(Math.sin(ph * 1.7) * Math.sin(ph * .23 + cur)) * (4 + dia * 1.6) * (Math.sin(ph * .09) > -.3 ? 1 : .15); g.moveTo(x, wy - 14 - q); g.lineTo(x, wy - 14 + q); } g.stroke();
-  ln(cx, py + 18, cx, wy - 34, C.sig, 1); // the head line: picture and sound meet here
+  // the sound track is the script read aloud: each spoken line a burst as long as its words, action lines only room tone
+  { const segs = []; let pos = 0, curAt = 0; const fi = Math.floor(curF);
+    for (let i = Math.max(0, fi - 4); i <= Math.min(N - 1, fi + 5); i++) { if (i === fi) curAt = pos; S[i].lines.forEach(([k, w]) => { segs.push([pos, w * 2.2, k, i]); pos += w * 2.2 + 3; }); pos += 10; }
+    const shift = cx - curAt - (curF - fi) * 60 + sync * 3; g.lineWidth = 1;
+    for (const [p0, len, k, i] of segs) { const xa = shift + p0; if (xa > rx1 - 14 || xa + len < rx0 + 14) continue; g.strokeStyle = i === cur ? '#E8E8E4' : '#6a6a6e'; g.beginPath();
+      for (let x = Math.max(xa, rx0 + 14); x < Math.min(xa + len, rx1 - 14); x += 2) { const u = (x - xa) / len, env = Math.sin(Math.PI * u) ** .6, n = Math.abs(Math.sin(x * 1.31 + i) * Math.sin(x * .37 + p0)),
+        q = k === 'dial' ? (3 + 11 * env * (.35 + .65 * n)) : (.8 + 1.4 * n); g.moveTo(x, wy - 14 - q); g.lineTo(x, wy - 14 + q); } g.stroke(); } }
+  ln(cx, py + 56, cx, wy - 34, C.sig, 1); // the head line: picture and sound meet here
   const sec = pages(cur) * 60 + (spin * 2 % 60), tc = `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor(spin * 24) % 24).padStart(2, '0')}`;
-  const ty = wy + 76;
+  const ty = wy + 70;
   txt(tc, cx, ty, { a: 'center', f: '400 60px "Instrument Serif"', c: C.line });
   txt(`${fps ? fps + ' fps' : 'stopped'}  ·  sound ${sync > 0 ? '+' : ''}${sync} fr  ·  ${trim ? 'tail' : 'head'} of scene`, cx, ty + 20, { a: 'center' });
   num(0, sx + scW + 30, sy + 10); num(1, rx1 + 24, wy - 30); num(2, cx + 190, ty - 20); num(3, sx - 30, sy + 10);
@@ -419,7 +495,7 @@ const BX = {}, BXT = {}; let ease = 1;
 function breakdown() {
   const [cur, order, days, who] = K.breakdown, idx = [...Array(N).keys()];
   if (order) idx.sort((a, b) => S[a].head.split(' – ')[0].localeCompare(S[b].head.split(' – ')[0]) || a - b);
-  const x0 = 60, top = 60, bh = H - 120; let x = x0, day = 1, acc = 0; const sw = Math.max(10, (W - x0 * 2 - 30 * 8) / N);
+  const x0 = 64, top = 60, bh = H - 120; let x = x0, day = 1, acc = 0; const sw = Math.max(10, (W - x0 * 2 - 30 * 8) / N);
   const shade = s => s.tod === 'NIGHT' ? (s.ext ? '#4a4a4e' : '#2f2f33') : (s.ext ? '#cfcfca' : '#EDEDEA');
   let settle = 0; idx.forEach(i => { if (BX[i] != null) settle = Math.max(settle, Math.abs((BX[i] ?? 0) - (BXT[i] ?? 0))); }); const dbA = Math.max(0, 1 - settle / 30);
   const SXT = {}; idx.forEach((i, n) => { const s = S[i], dim = who && !s.cast[who - 1];
@@ -427,8 +503,9 @@ function breakdown() {
     g.globalAlpha = dim ? .18 : 1; g.fillStyle = shade(s); g.fillRect(x, top, sw - 2, bh);
     const ink = s.tod === 'NIGHT' ? '#EDEDEA' : '#141414';
     g.save(); g.translate(x + sw / 2 + 3, top + bh - 12); g.rotate(-Math.PI / 2); txt(`${String(i + 1).padStart(2, '0')}  ${s.head}`, 0, 0, { f: '400 10.5px "Courier Prime"', c: ink }); g.restore();
-    txt(`${s.len}/8`, x + sw / 2 - 1, top + 16, { a: 'center', f: '400 9px "DM Mono"', c: ink });
-    s.cast.forEach((c, k) => { if (c) circ(x + sw / 2 - 1, top + 30 + k * 9, 2.4, null, 1, ink); });
+    g.save(); g.translate(x + sw / 2 + 3, top + 8); g.rotate(-Math.PI / 2); txt(`${Math.floor(s.len / 8) ? Math.floor(s.len / 8) + ' ' : ''}${s.len % 8 ? (s.len % 8) + '/8' : ''}`, 0, 0, { a: 'right', f: '400 9px "DM Mono"', c: ink }); g.restore();
+    s.cast.forEach((c, k) => { if (c) { g.fillStyle = ink; g.font = '400 9px "DM Mono"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k + 1), x + sw / 2 - 1, top + 50 + k * 13); } });
+    ln(x + 2, top + 40, x + sw - 4, top + 40, s.tod === 'NIGHT' ? '#5a5a5e' : '#b8b8b4', .6);
     if (i >= WRITTEN) { g.fillStyle = '#0A0A0B99'; g.fillRect(x, top, sw - 2, bh); }
     hit(x, top, sw - 2, bh, selScene(i)); if (i === cur) { g.strokeStyle = C.sig; g.lineWidth = 1.5; g.strokeRect(x - 2, top - 4, sw + 2, bh + 8); num(0, x + sw / 2, top - 18); }
     g.globalAlpha = 1; x = xr + sw; acc += s.len;
@@ -436,6 +513,7 @@ function breakdown() {
       g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; g.globalAlpha = 1; }
   });
   txt(`${day} shoot days · ${pages(N).toFixed(0)} pp · cast ${CAST.map((c, k) => `${k + 1} ${c.toLowerCase()}`).join('  ')}`, x0, H - 30, { c: C.line });
+  ['cast', ...CAST.map((c, k) => `${k + 1}`)].forEach((c, k) => txt(k ? c : '', x0 - 10, top + 53 + (k - 1) * 13, { a: 'right', f: '400 9px "DM Mono"', c: C.mid })); txt('len', x0 - 10, top + 16, { a: 'right', f: '400 9px "DM Mono"', c: C.mid });
   numl(1, 'order', W - 330, 26); numl(2, 'day breaks', W - 250, 26); numl(3, 'cast', W - 150, 26); txt('stripboard', x0, 30, { f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
 
@@ -463,7 +541,8 @@ function setLineKind(k) { const el = pin.children[curLine]; if (el) { el.classNa
 pin.addEventListener('keydown', e => {
   const el = lineEl(); if (!el) return;
   if (e.key === 'Enter') { e.preventDefault(); const n = document.createElement('div'); n.className = NEXT[el.className.split(' ')[0]] || 'ac'; n.innerHTML = '<br>'; el.after(n);
-    const r = document.createRange(); r.setStart(n, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); SFX.tap(-1); pin.dispatchEvent(new Event('keyup')); }
+    const r = document.createRange(); r.setStart(n, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); SFX.key(2); pin.dispatchEvent(new Event('keyup')); }
+  if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) SFX.key(e.key === ' ' ? 1 : 0);
   if (e.key === 'Tab') { e.preventDefault(); const i = (ELEM_K.indexOf(el.className.split(' ')[0]) + (e.shiftKey ? 5 : 1)) % 6; el.className = ELEM_K[i]; curLine = [...pin.children].indexOf(el); K.write[0] = i; SFX.tick(i / 5); paintKnobs(); markCur(); }
   if (e.altKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); el.className = ELEM_K[+e.code.slice(5) - 1]; curLine = [...pin.children].indexOf(el); K.write[0] = +e.code.slice(5) - 1; SFX.tick(K.write[0] / 5); paintKnobs(); markCur(); }
 });
@@ -477,8 +556,11 @@ function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(n
   plateEl.style.opacity = 0; pageEl.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { plateEl.style.opacity = 1; pageEl.style.opacity = 1; }));
   if (P) (m === 'atlas' ? P.start() : P.stop()); if (m === 'write') markCur(); if (m === 'develop') pluck = 0;
   if (m === 'breakdown' && prev !== 'breakdown') for (const k in BX) delete BX[k];
-  if (!quiet) { reveal = 0; revealDur = .5; SFX.mode(); if (m === 'write') SFX.page(); }
+  if (!quiet) { if (cv.width) { SNAP.width = cv.width; SNAP.height = cv.height; SNAP.getContext('2d').drawImage(cv, 0, 0); xf = 0; } SFX.mode(); if (m === 'write') SFX.page(); }
   SFX.motorRun(m === 'sequence' ? K.sequence[2] : 0); lastSel = -1; paintKnobs(); }
+// mode change: the old screen dissolves and softens while the new one settles forward from a touch of depth
+const SNAP = document.createElement('canvas'); let xf = 1;
+const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const sndBtn = document.getElementById('snd'), sndW = document.getElementById('sndw');
 function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; store.set('lb4-sound', v ? '1' : '0'); }
 sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SFX.tap(); };
@@ -506,7 +588,12 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   spin += dt * (mode === 'sequence' ? K.sequence[2] / 24 : .05 * power) + (curF - prevF) * .9;
   if (P) P.state.power = power;
   if (mode === 'atlas' && P && Math.abs(curF - lastSel) > .001) { P.select(curF); lastSel = curF; }
-  HITS = []; g.clearRect(0, 0, W, H); DRAW[mode]();
+  HITS = []; g.clearRect(0, 0, W, H);
+  if (xf < 1) { xf = Math.min(1, xf + dt / .6); const e = easeIO(xf), z = .975 + .025 * e;
+    g.save(); g.globalAlpha = Math.min(1, e * 1.4); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); DRAW[mode](); g.restore(); bloom();
+    const zo = 1 + .02 * e; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.pow(1 - e, 1.6); g.filter = `blur(${(e * 5 * DPR).toFixed(1)}px)`;
+    g.drawImage(SNAP, cv.width * (1 - zo) / 2, cv.height * (1 - zo) / 2, cv.width * zo, cv.height * zo); g.restore();
+  } else { DRAW[mode](); bloom(); }
   if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }

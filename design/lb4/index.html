@@ -134,6 +134,12 @@ body.booting #machines{opacity:0}#machines{transition:opacity 1s}
 @media (max-width:1280px){#machines button{padding:6px 8px 7px;font-size:15px}#machines button sup{display:none}}
 header{gap:20px!important}#mkey{display:none}.work,#ws,#snd{white-space:nowrap;flex:none}#ws{margin-left:0}
 @media (max-width:1380px){.work .dr{display:none}}
+.work{position:relative}#proj{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:0;border-radius:7px;padding:4px 8px;margin:-4px -8px}#proj:hover{background:#151517}
+#dayl{margin-left:.32em}#proj .cv{font-style:normal;color:#4a4a4e;font-size:9px;margin-left:8px}
+#plist{position:absolute;right:-8px;top:38px;z-index:20;min-width:260px;background:#0f0f11;border:1px solid #26262a;border-radius:10px;padding:6px;box-shadow:0 18px 50px #000a}
+#plist button{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;padding:9px 12px;border-radius:7px;font:400 17px "Instrument Serif";color:#b8b8bb}
+#plist button:hover{background:#18181b;color:var(--line)}#plist button.on{color:var(--line)}#plist button.on::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--sig);margin:0 9px 3px 0}
+#plist small{display:block;font:400 10.5px "DM Sans";color:#5a5a5e;padding:8px 12px 4px;line-height:1.45}
 #where{display:flex;align-items:center;gap:12px;margin-left:6px}
 #roomB{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border:1px solid #2a2a2d;border-radius:7px;color:var(--dim);font-size:12px;transition:color .2s,border-color .2s,background .2s}
 #roomB:hover{color:var(--line);border-color:#4a4a4e}
@@ -249,7 +255,7 @@ footer .knob{transition:opacity .4s,background .25s}
   <div class="mark">lightbox<i>.</i></div>
   <div id="where"><button id="roomB" title="see all six machines (esc)"><svg viewBox="0 0 15 10" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="4" height="3.6" rx=".6"/><rect x="5.5" y=".5" width="4" height="3.6" rx=".6"/><rect x="10.5" y=".5" width="4" height="3.6" rx=".6"/><rect x=".5" y="5.9" width="4" height="3.6" rx=".6"/><rect x="5.5" y="5.9" width="4" height="3.6" rx=".6"/><rect x="10.5" y="5.9" width="4" height="3.6" rx=".6"/></svg>room<kbd>esc</kbd></button><span class="sl">/</span><div id="mname"><span>atlas</span></div><span class="k" id="mkey"></span></div>
   <nav id="machines" aria-label="the six machines"></nav>
-  <div class="work"><em>The Archive</em><span class="dr">draft 3 · blue pages · </span><span id="dayl"></span></div>
+  <div class="work"><button id="proj" title="choose a script"><em id="ptitle">The Archive</em><span class="dr" id="pdraft">draft 3 · blue pages · </span><span id="dayl"></span><i class="cv">▾</i></button><div id="plist" hidden></div></div>
   <a id="ws" href="/studio" title="your projects, saving and export">workspace ↗</a>
   <button id="snd" title="sound (m)"><svg viewBox="0 0 16 12"><path d="M1 4h3l4-3v10L4 8H1z" fill="none" stroke="currentColor"/><path id="sndw" d="M11 3.5q2 2.5 0 5M13 1.5q3.5 4.5 0 9" fill="none" stroke="currentColor"/></svg><span>sound</span></button>
 </header>
@@ -270,16 +276,19 @@ footer .knob{transition:opacity .4s,background .25s}
 <script type="module">
 import { createPrint } from './print3d.js?v=10';
 import * as SFX from './sound.js';
+import { loadProject } from './project.js?v=1';
 
 /* ---------- the story, as data (sample; not a real script) ---------- */
 const Q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+// the visitor's own project, read from this browser only; with none, the sample below
+const LP = await loadProject(Q.get('project') || store.get('lb4-project')), REAL = LP && LP.script;
 window.__lbStarted = true; window.__lb = { get ip() { return ip; } };
 let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const PLACES = ['RECORDS OFFICE','RIVER STEPS','MIRA\'S FLAT','CANTEEN','POLICE STORE','ARCHIVE B2','ROOFTOP','INDEX ROOM','RAO\'S CAR','LOADING BAY','ARCHIVE B3','STAIRWELL','FERRY','TRAM DEPOT','RAO\'S OFFICE','ARCHIVE B4'];
-const CAST = ['MIRA','RAO','ARCHIVIST','THE VOICE','NEHA'], P_IN = [.86,.42,.28,.16,.22];
-const N = 58, ACTS = [0, 15, 29, 44];
-const S = Array.from({ length: N }, (_, i) => {
+const CAST = REAL ? REAL.CAST : ['MIRA','RAO','ARCHIVIST','THE VOICE','NEHA'], P_IN = [.86,.42,.28,.16,.22];
+const N = REAL ? REAL.S.length : 58, ACTS = REAL ? [0, .26, .5, .76].map(f => Math.min(N - 1, Math.round(N * f))) : [0, 15, 29, 44];
+const S = REAL ? REAL.S : Array.from({ length: N }, (_, i) => {
   const place = PLACES[Math.floor(R() * PLACES.length)], ext = /STEPS|ROOFTOP|FERRY/.test(place) || R() < .12;
   const tod = ['DAY','NIGHT','NIGHT','DUSK','DAWN','DAY','NIGHT'][Math.floor(R() * 7)];
   const len = 4 + Math.floor(R() * R() * 30);                           // eighths of a page
@@ -289,9 +298,19 @@ const S = Array.from({ length: N }, (_, i) => {
   const heat = Math.min(1, (cast.filter(Boolean).length - 1) * .28 + R() * .35 + (i > 40 && i < 52 ? .3 : 0));
   return { head: `${ext ? 'EXT' : 'INT'}. ${place} – ${tod}`, ext, tod, len, lines, cast, heat, rev: R() < .18 };
 });
-const DAY = +(Q.get('day') || 83), WRITTEN = Math.max(1, Math.min(N, Math.round(N * Math.min(1, DAY / 117))));
+const DAY = REAL ? REAL.day : +(Q.get('day') || 83), WRITTEN = REAL ? Math.max(1, REAL.written) : Math.max(1, Math.min(N, Math.round(N * Math.min(1, DAY / 117)))), DAYMAX = REAL ? DAY : 117;
+const TITLE = REAL ? REAL.title : 'The Archive', DRAFT = REAL ? REAL.draft.toLowerCase() : 'draft 3  ·  blue pages';
+const dayScenes = d => REAL ? WRITTEN * Math.min(1, d / DAY) : Math.min(WRITTEN, N * Math.min(1, d / 117));
+const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, pp = v => v > 0 && v < 1 ? `${Math.round(v * 8)}/8 p` : `${v.toFixed(0)} pp`;
 const pages = i => S.slice(0, i).reduce((a, s) => a + s.len, 0) / 8;
 document.getElementById('dayl').textContent = `day ${DAY}`;
+document.getElementById('ptitle').textContent = TITLE; document.getElementById('pdraft').textContent = `${DRAFT.replace(/  ·  /g, ' · ')} · `;
+{ const pl = document.getElementById('plist'), pick = id => { store.set('lb4-project', id); const u = new URL(location.href); u.searchParams.delete('project'); location.href = u.toString(); };
+  const mine = LP ? LP.projects : [], cur = REAL ? LP.current : 'sample';
+  mine.forEach(p => { const b = document.createElement('button'); b.textContent = p.title; b.className = p.id === cur ? 'on' : ''; b.onclick = () => pick(p.id); pl.append(b); });
+  const sb = document.createElement('button'); sb.textContent = 'The Archive · sample'; sb.className = cur === 'sample' ? 'on' : ''; sb.onclick = () => pick('sample'); pl.append(sb);
+  const note = document.createElement('small'); note.textContent = mine.length ? 'Your scripts are read from this browser only. Nobody else can see them.' : 'No scripts in this browser yet. Write one in the workspace and it appears here. It stays in this browser; nobody else can see it.'; pl.append(note);
+  document.getElementById('proj').onclick = e => { e.stopPropagation(); pl.hidden = !pl.hidden; }; addEventListener('click', e => { if (!pl.contains(e.target)) pl.hidden = true; }); }
 
 /* ---------- controls: four encoders, always the same place ---------- */
 const MODES = [
@@ -302,9 +321,9 @@ const MODES = [
   { id: 'sequence', name: 'sequence', knobs: [['shuttle', 'picture + sound'], ['play', 'read-through'], ['pace', 'read-through speed'], ['length', 'against target']] },
   { id: 'breakdown', name: 'breakdown', knobs: [['strip', 'select'], ['order', 'script / location'], ['days', 'shoot days'], ['cast', 'filter']] },
 ];
-const K = { atlas: [WRITTEN - 1, 0, DAY, 0], develop: [0, WRITTEN - 1, 1, 0], write: [2, .5, 0, 1], visuals: [WRITTEN - 1, 0, 0, 0], sequence: [WRITTEN - 1, 0, 2, 1], breakdown: [WRITTEN - 1, 0, 1, 0] };
+const K = { atlas: [WRITTEN - 1, 0, DAY, 0], develop: [0, WRITTEN - 1, 1, 0], write: [2, .5, 0, REAL ? 0 : 1], visuals: [WRITTEN - 1, 0, 0, 0], sequence: [WRITTEN - 1, 0, 2, 1], breakdown: [WRITTEN - 1, 0, 1, 0] };
 const RANGE = {
-  atlas: [[0, N - 1, 1], [0, 3, 1], [1, 117, 1], [0, CAST.length, 1]],
+  atlas: [[0, N - 1, 1], [0, 3, 1], [1, DAYMAX, 1], [0, CAST.length, 1]],
   develop: [[0, CAST.length - 1, 1], [0, N - 1, 1], [0, CAST.length, 1], [0, 4, 1]],
   write: [[0, 5, 1], [.3, .8, .02], [0, 1, 1], [0, 4, 1]],
   visuals: [[0, N - 1, 1], [0, 3, 1], [0, CAST.length, 1], [0, 4, 1]],
@@ -452,8 +471,8 @@ function atlasDraw() {
   txt(S[cur].head, HEAD.x, HEAD.y + 128, { f: '400 12.5px "Courier Prime"', c: C.line, a: 'center' });
   txt(`p. ${(pages(cur) + 1).toFixed(0)}  ·  ${S[cur].len}/8 page  ·  ${S[cur].cast.map((x, i) => x ? CAST[i].toLowerCase() : '').filter(Boolean).join(', ')}${cur >= WRITTEN ? '  ·  not written' : ''}`, HEAD.x, HEAD.y + 148, { f: '400 11px "DM Sans"', c: C.dim, a: 'center' });
   // labels printed on the machine
-  txt('written', L.x, L.y - R0 - 14, { a: 'center' }); txt(`${WRITTEN} scenes · ${pages(WRITTEN).toFixed(0)} pp`, L.x, L.y + R0 + 20, { a: 'center', c: C.line });
-  txt('to write', Rr.x, Rr.y - R0 - 14, { a: 'center' }); txt(`${N - WRITTEN} scenes · ~${(pages(N) - pages(WRITTEN)).toFixed(0)} pp`, Rr.x, Rr.y + R0 + 20, { a: 'center', c: C.line });
+  txt('written', L.x, L.y - R0 - 14, { a: 'center' }); txt(`${pl(WRITTEN, 'scene')} · ${pp(pages(WRITTEN))}`, L.x, L.y + R0 + 20, { a: 'center', c: C.line });
+  txt('to write', Rr.x, Rr.y - R0 - 14, { a: 'center' }); txt(`${pl(N - WRITTEN, 'scene')} · ~${pp(pages(N) - pages(WRITTEN))}`, Rr.x, Rr.y + R0 + 20, { a: 'center', c: C.line });
   num(0, HEAD.x + 34, HEAD.y + 6); anchor = [HEAD.x, HEAD.y + 4];
   reg('reels', L.x - R0 - 16, L.y - R0 - 34, Rr.x - L.x + R0 * 2 + 32, R0 * 2 + 76); reg('head', G1.x - 10, G1.y - 34, G2.x - G1.x + 20, 200);
   // the plate's caption and its knobs
@@ -518,8 +537,12 @@ const PAGE = [['sh', 'INT. ARCHIVE – NIGHT'], ['ac', 'Rows of grey boxes run f
   ['ac', 'Mira turns. Nobody. Just the aisle, and the lamp, and the dark past it.'], ['ch', 'MIRA'], ['di', 'Who filed this?'],
   ['ch', 'THE VOICE (O.S.)'], ['di', 'You did. Tomorrow.'], ['ac', 'She opens the folder again. The last line on the page is still wet.']];
 const pin = document.getElementById('pin'), pageEl = document.getElementById('page');
-pin.innerHTML = PAGE.map(([k, s]) => `<div class="${k}">${s}</div>`).join('');
-let curLine = 5; const markCur = () => [...pin.children].forEach((d, i) => d.classList.toggle('cur', i === curLine));
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function fillPage(i) { const rows = REAL ? S[i].page : PAGE; pin.innerHTML = rows.map(([k, s]) => `<div class="${k}">${esc(s)}</div>`).join('');
+  document.getElementById('pn').textContent = `${Math.max(1, Math.floor(pages(i)) + 1)}.`; if (curLine >= rows.length) curLine = rows.length - 1; }
+if (REAL) pin.setAttribute('contenteditable', 'false');
+let curLine = REAL ? 0 : 5, pageOf = -1; const markCur = () => [...pin.children].forEach((d, i) => d.classList.toggle('cur', i === curLine));
+if (!REAL) fillPage(CUR);
 pin.addEventListener('keyup', () => { const s = getSelection().anchorNode; const el = s && (s.nodeType === 1 ? s : s.parentElement).closest('#pin > div'); if (el) { curLine = [...pin.children].indexOf(el); K.write[0] = ['sh', 'ac', 'ch', 'pa', 'di', 'tr'].indexOf(el.className.split(' ')[0]); paintKnobs(); markCur(); } });
 pin.addEventListener('click', () => pin.dispatchEvent(new Event('keyup')));
 function write() {
@@ -527,17 +550,17 @@ function write() {
   pageEl.style.transform = `scale(${sc})`; pageEl.style.transformOrigin = '50% 0'; pageEl.classList.toggle('focus', !!focus);
   pageEl.style.background = ['#F6F6F3', '#E3EAF4', '#F4E3E6', '#F4F0D8', '#E0EEDD'][rev];
   // carriage line: the only machine left
-  const y = H - 22, x0 = 60, x1 = W - 60, cur = 13;
+  const y = H - 22, x0 = 60, x1 = W - 60, cur = CUR;
   ln(x0, y, x1, y, C.mid);
   for (let i = 0; i < N; i++) { const x = x0 + pages(i) / pages(N) * (x1 - x0); ln(x, y - (ACTS.includes(i) ? 9 : 4), x, y, i < WRITTEN ? C.dim : C.faint); }
   const xc = x0 + (pages(cur) + S[cur].len / 16) / pages(N) * (x1 - x0); g.fillStyle = C.sig; g.beginPath(); g.moveTo(xc, y - 2); g.lineTo(xc - 5, y - 10); g.lineTo(xc + 5, y - 10); g.fill();
-  txt('p. 38 of ~98', x0, y - 10, { c: C.line }); anchor = [xc, y - 6]; reg('carriage', x0 - 14, y - 30, x1 - x0 + 28, 42); txt(`scene 14 · line ${curLine + 1} · ${ELEM[el]}`, x1, y - 10, { a: 'right', c: C.line });
+  txt(`p. ${Math.floor(pages(cur)) + 1} of ~${Math.max(1, Math.round(pages(N)))}`, x0, y - 10, { c: C.line }); anchor = [xc, y - 6]; reg('carriage', x0 - 14, y - 30, x1 - x0 + 28, 42); txt(`scene ${cur + 1} · line ${curLine + 1} · ${ELEM[el]}`, x1, y - 10, { a: 'right', c: C.line });
   // element keys printed left of the page, like the labels under a row of keys
   const lx = W / 2 - 320 * sc - 40;
   ELEM.forEach((e, i) => { const yy = 80 + i * 30, on = i === el; txt(e, lx, yy, { a: 'right', c: on ? C.line : C.dim, f: '400 12px "DM Sans"' }); txt(`⌥${i + 1}`, lx - 118, yy, { f: '400 10px "DM Mono"', c: C.mid }); if (on) ln(lx + 8, yy - 4, lx + 22, yy - 4, C.sig, 1.5); });
   reg('elems', lx - 150, 56, 190, 190); num(0, lx + 30, 76 + el * 30); num(1, W / 2 + 320 * sc + 26, 40); num(3, W / 2 + 320 * sc + 26, 66);
   // margin: this scene's notes, pencil-weight
-  const mx = W / 2 + 320 * sc + 46; [['loved it', 'l. 6'], ['rewrite: say less', 'l. 12'], ['where is Rao?', 'l. 15']].forEach(([n, l], i) => { txt(l, mx, 130 + i * 44, { f: '400 10px "DM Mono"', c: C.mid }); txt(n, mx, 146 + i * 44, { f: 'italic 400 16px "Instrument Serif"', c: i === 1 ? C.sig : C.line }); });
+  const mx = W / 2 + 320 * sc + 46; if (!REAL) [['loved it', 'l. 6'], ['rewrite: say less', 'l. 12'], ['where is Rao?', 'l. 15']].forEach(([n, l], i) => { txt(l, mx, 130 + i * 44, { f: '400 10px "DM Mono"', c: C.mid }); txt(n, mx, 146 + i * 44, { f: 'italic 400 16px "Instrument Serif"', c: i === 1 ? C.sig : C.line }); });
 }
 
 /* VISUALS: colour script in light only */
@@ -688,7 +711,7 @@ const BX = {}, BXT = {}; let ease = 1;
 function breakdown() {
   const [cur, order, days, who] = K.breakdown, idx = [...Array(N).keys()];
   if (order) idx.sort((a, b) => S[a].head.split(' – ')[0].localeCompare(S[b].head.split(' – ')[0]) || a - b);
-  const x0 = 64, top = 60, bh = H - 120; let x = x0, day = 1, acc = 0; const sw = Math.max(10, (W - x0 * 2 - 30 * 8) / N);
+  const x0 = 64, top = 60, bh = H - 120; let x = x0, day = 1, acc = 0; const sw = Math.min(34, Math.max(10, (W - x0 * 2 - 30 * 8) / N));
   const shade = s => s.tod === 'NIGHT' ? (s.ext ? '#4a4a4e' : '#2f2f33') : (s.ext ? '#cfcfca' : '#EDEDEA');
   let settle = 0; idx.forEach(i => { if (BX[i] != null) settle = Math.max(settle, Math.abs((BX[i] ?? 0) - (BXT[i] ?? 0))); }); const dbA = Math.max(0, 1 - settle / 30);
   const SXT = {}; idx.forEach((i, n) => { const s = S[i], dim = who && !s.cast[who - 1];
@@ -706,7 +729,7 @@ function breakdown() {
       g.save(); g.translate(x + 15, top + bh - 10); g.rotate(-Math.PI / 2); txt(`end of day ${day}  ·  ${(acc / 8).toFixed(1)} pp`, 0, 0, { f: '400 10px "DM Mono"', c: C.line }); g.restore(); x += 26; day++; acc = 0; g.globalAlpha = 1; }
   });
   reg('strips', x0 - 8, top - 30, Math.min(W - x0, x + 10) - x0 + 16, bh + 44); reg('total', x0 - 10, H - 50, W - x0 * 2 + 20, 32);
-  txt(`${day} shoot days · ${pages(N).toFixed(0)} pp · cast ${CAST.map((c, k) => `${k + 1} ${c.toLowerCase()}`).join('  ')}`, x0, H - 30, { c: C.line });
+  txt(`${pl(day, 'shoot day')} · ${pp(pages(N))} · cast ${CAST.map((c, k) => `${k + 1} ${c.toLowerCase()}`).join('  ')}`, x0, H - 30, { c: C.line });
   ['cast', ...CAST.map((c, k) => `${k + 1}`)].forEach((c, k) => txt(k ? c : '', x0 - 10, top + 53 + (k - 1) * 13, { a: 'right', f: '400 9px "DM Mono"', c: C.mid })); txt('len', x0 - 10, top + 16, { a: 'right', f: '400 9px "DM Mono"', c: C.mid });
   numl(1, 'order', W - 330, 26); numl(2, 'day breaks', W - 250, 26); numl(3, 'cast', W - 150, 26); txt('stripboard', x0, 30, { f: 'italic 400 22px "Instrument Serif"', c: C.line });
 }
@@ -825,12 +848,13 @@ const INSIGHT = {
       [`${left} scenes left. At your pace, about <b>${Math.round(left / (WRITTEN / DAY))} more days</b>.`, null]]; },
   develop: () => { const cnt = CAST.map((_, c) => Wn().filter(s => s.cast[c]).length), top = cnt.indexOf(Math.max(...cnt));
     const gapOf = c => { let best = 0, run = 0, at = 0; Wn().forEach((s, i) => { run = s.cast[c] ? 0 : run + 1; if (run > best) { best = run; at = i; } }); return [best, at]; };
-    const gaps = CAST.map((_, c) => gapOf(c)), gone = gaps.reduce((a, gg, c) => c && gg[0] > gaps[a][0] ? c : a, 1);
-    let pair = [0, 1], pn = 0; CAST.forEach((_, a) => CAST.forEach((_, b) => { if (b > a && shared(a, b) > pn) { pn = shared(a, b); pair = [a, b]; } }));
-    return [[`<b>${nm(top)}</b> is in ${cnt[top]} of ${WRITTEN} scenes. This is ${nm(top)}'s story.`, () => { demo(0, top); hl(['strings'], 2600); }],
-      [`<b>${nm(gone)}</b> vanishes for ${gaps[gone][0]} scenes in a row. On purpose?`, () => { demo(0, gone); hl(['strings'], 3000); }],
-      [`<b>${nm(pair[0])} and ${nm(pair[1])}</b> share the most scenes: ${pn}.`, () => { set(0, pair[0]); demo(2, pair[1] + 1); hl(['strings'], 3200); }]]; },
-  write: () => [[`You are on <b>page 38</b>, scene 14. <b>Tab</b> changes the kind of line.`, () => hl(['elems'], 2600)],
+    const two = CAST.length > 1, gaps = CAST.map((_, c) => gapOf(c)), gone = two ? gaps.reduce((a, gg, c) => c && gg[0] > gaps[a][0] ? c : a, 1) : 0;
+    let pair = [0, two ? 1 : 0], pn = 0; CAST.forEach((_, a) => CAST.forEach((_, b) => { if (b > a && shared(a, b) > pn) { pn = shared(a, b); pair = [a, b]; } }));
+    return [[`<b>${nm(top)}</b> is in ${cnt[top]} of ${pl(WRITTEN, 'scene')}. This is ${nm(top)}'s story.`, () => { demo(0, top); hl(['strings'], 2600); }],
+      ...(two ? [[`<b>${nm(gone)}</b> vanishes for ${gaps[gone][0]} scenes in a row. On purpose?`, () => { demo(0, gone); hl(['strings'], 3000); }],
+      [`<b>${nm(pair[0])} and ${nm(pair[1])}</b> share the most scenes: ${pn}.`, () => { set(0, pair[0]); demo(2, pair[1] + 1); hl(['strings'], 3200); }]] : [[`Only one person speaks so far. Each new character gets a string of their own.`, null]])]; },
+  write: () => REAL ? [[`You are on <b>page ${Math.floor(pages(CUR)) + 1}</b>, scene ${CUR + 1}: your own words, as you wrote them.`, () => hl(['page'], 2600)],
+    [`① moves through the lines. To change them, open your <b>workspace</b> (top right). This page only reads.`, () => hl(['elems'], 2600)]] : [[`You are on <b>page ${Math.floor(pages(CUR)) + 1}</b>, scene ${CUR + 1}. <b>Tab</b> changes the kind of line.`, () => hl(['elems'], 2600)],
     [`<b>Enter</b> guesses the next line: after a name comes dialogue.`, () => hl(['page'], 2600)], [`Just type. The format is real screenplay format.`, () => { pin.focus(); hl(['page'], 2000); }]],
   visuals: () => { const nt = Wn().filter(s => s.tod === 'NIGHT').length, pct = Math.round(nt / WRITTEN * 100); let run = 0, best = 0, at = 0; Wn().forEach((s, i) => { run = s.tod === 'NIGHT' ? run + 1 : 0; if (run > best) { best = run; at = i; } });
     return [[`<b>${pct}% of your film is night.</b>`, () => { demo(1, 2); hl(['grid'], 3000); }], [`The longest night runs <b>${best} scenes</b>, to scene ${at + 1}.`, () => { set(1, 2); demo(0, at); hl(['grid'], 3000); }], [`Dashed frames are scenes not written yet.`, () => hl(['grid'], 2400)]]; },
@@ -838,7 +862,7 @@ const INSIGHT = {
     return [[`One page is about a minute. This runs about <b>${est.toFixed(0)} minutes</b>.`, () => hl(['time'], 2600)], [d > 0 ? `That is <b>${d} minutes over</b> your ${T}-minute target.` : `That is <b>${-d} minutes under</b> your ${T}-minute target.`, () => hl(['length'], 2800)],
       [`Turn ② to <b>playing</b> and it runs by itself.`, () => { demo(1, 1); hl(['viewer'], 3000); }]]; },
   breakdown: () => { const loc = {}; S.forEach(s => { const p = s.head.split(' – ')[0].replace(/^(INT|EXT)\. /, ''); loc[p] = (loc[p] || 0) + 1; }); const [lp, ln2] = Object.entries(loc).sort((a, b) => b[1] - a[1])[0];
-    return [[`<b>${lp.toLowerCase()}</b> comes up ${ln2} times. Shoot those together.`, () => { demo(1, 1); hl(['strips'], 3000); }], [`White strips are day, grey are night. Numbers are who is in it.`, () => hl(['strip'], 2600)], [`See where each shoot day ends.`, () => { demo(2, 1); hl(['total'], 3000); }]]; },
+    return [[`<b>${lp.toLowerCase()}</b> ${ln2 > 1 ? `comes up ${ln2} times. Shoot those together.` : 'is your only location so far.'}`, () => { demo(1, 1); hl(['strips'], 3000); }], [`White strips are day, grey are night. Numbers are who is in it.`, () => hl(['strip'], 2600)], [`See where each shoot day ends.`, () => { demo(2, 1); hl(['total'], 3000); }]]; },
 };
 const DIALS = {
   atlas: ['Moves along the tape, scene by scene.', 'Lights up scenes you need to find: <b>revised</b>, someone <b>alone</b>, or <b>over 2 pages</b>.', 'Shows the print as it was on an earlier day.', 'Shows one character only on the print.'],
@@ -1016,9 +1040,9 @@ const TOUR = (() => {
 // the plate is cut once; the day and cast dials then move over it continuously, like a shutter over a finished print
 function engrave() { const w = WRITTEN;
   P.engrave({ len: S.map(s => s.len), written: w, acts: ACTS, lines: i => S[i].lines, rev: i => S[i].rev, cast: CAST, in: (i, t) => S[i].cast[t],
-    title: 'The Archive', sub: `${w} of ${N} scenes  ·  ${pages(w).toFixed(0)} pages  ·  day ${DAY}`, left: 'draft 3  ·  blue pages', right: `story print no. ${String(DAY).padStart(3, '0')}` });
+    title: TITLE, sub: `${w} of ${N} scene${N === 1 ? '' : 's'}  ·  ${Math.max(1, Math.round(pages(w)))} page${Math.round(pages(w)) > 1 ? 's' : ''}  ·  day ${DAY}`, left: DRAFT, right: `story print no. ${String(DAY).padStart(3, '0')}` });
   plateDials(); }
-function plateDials() { if (!P) return; const d = K.atlas[2]; P.setDay(Math.min(WRITTEN, N * Math.min(1, d / 117))); P.setCast(K.atlas[3] ? K.atlas[3] - 1 : -1); }
+function plateDials() { if (!P) return; const d = K.atlas[2]; P.setDay(dayScenes(d)); P.setCast(K.atlas[3] ? K.atlas[3] - 1 : -1); }
 let engraveT = 0;
 function onKnob(k, old) {
   if (mode === 'atlas' && P) { if (k === 1) lastSel = -1;
@@ -1069,7 +1093,7 @@ function intro(pw) {
     const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L);
     const passT = i => { const p = tx(i), f = cl(Math.abs(p - d0[0]) / (p < d0[0] ? d0[0] - L : R - d0[0])); return B.line[0] + Math.asin(f) * 2 / Math.PI * (B.line[1] - B.line[0]); };
     const PT = S.map((_, i) => passT(i)), order = S.map((_, i) => i).sort((p, q) => PT[p] - PT[q]);
-    const capA = `The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written`, capB = 'the whole script, in light';
+    const capA = `${TITLE}  ·  ${DRAFT.split('  ·  ')[0]}  ·  ${WRITTEN} of ${N} scene${N === 1 ? '' : 's'} written`, capB = 'the whole script, in light';
     G = { d0, rd, tiles, here, L, R, ly, tx, hereX: tx(CUR), th: i => 8 + Math.min(50, S[i].len * 1.9), PT, order, nextTick: 0, capA, capB }; }
   const esc = e => { if (e.key === 'Escape' && t < B.walk - .1) { e.preventDefault(); e.stopPropagation(); speed = 5; } };
   function start() { if (started) return; started = true; pw.classList.add('playing'); setup(); addEventListener('keydown', esc, true); if (still) t = B.walk - .05; last = performance.now(); }
@@ -1251,6 +1275,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); const raw = 
   if (reveal < 1) { reveal = Math.min(1, reveal + dt / revealDur); const e = easeOut(reveal), x = e * W;
     g.clearRect(x, 0, W - x, H); const gr = g.createLinearGradient(x - 60, 0, x, 0); gr.addColorStop(0, 'rgba(240,86,31,0)'); gr.addColorStop(1, 'rgba(240,86,31,.18)');
     g.fillStyle = gr; g.fillRect(x - 60, 0, 60, H); ln(x, 0, x, H, C.sig, 1); }
+  if (REAL && pageOf !== CUR) { pageOf = CUR; fillPage(CUR); markCur(); }
   touchFrame(dt); drawHL(dt); DESK.draw(); TOUR.draw(dt); requestAnimationFrame(loop); }
 Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '400 12px "Instrument Serif"', '400 12px "Courier Prime"', '700 12px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).then(() => { fit(); new ResizeObserver(fit).observe(stage);
   try { P = createPrint(plateEl); P.state.light = .35; engrave(); } catch (err) { P = null; plateEl.innerHTML = '<div style="padding:40px;color:#77777A">3D plate unavailable here: ' + err.message + '</div>'; }

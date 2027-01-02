@@ -25,12 +25,14 @@ header{display:flex;align-items:center;gap:28px;padding:0 26px;border-bottom:1px
 #power{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;cursor:pointer;transition:opacity .6s}
 #power.off{opacity:0;pointer-events:none}
 #power .in{text-align:center}
-#power .m{font:400 46px/1 "Instrument Serif";letter-spacing:-.01em}
-#power .m i{font-style:normal;color:var(--sig)}
+#power .m{font:400 64px/1 "Instrument Serif";letter-spacing:-.01em}
+#power .m .dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--sig);margin-left:.05em}
+#power .in{position:relative;z-index:1}#power .s{transition:opacity .25s}#power canvas.ic{position:absolute;inset:0;width:100%;height:100%}
+#power.playing{cursor:default}
 #power .s{margin-top:18px;color:var(--dim);font-size:12.5px}
 #power .led{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sig);margin-right:9px;animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
-header,footer{transition:opacity .5s}
+header,footer{transition:opacity .9s cubic-bezier(.4,0,.2,1)}
 body.booting header,body.booting footer{opacity:0}
 main canvas.draw{cursor:default}
 #plate{transition:opacity .7s cubic-bezier(.4,0,.2,1),filter .7s}
@@ -205,7 +207,7 @@ footer .knob{transition:opacity .4s,background .25s}
 </style>
 </head>
 <body>
-<div id="power"><div class="in"><div class="m">lightbox<i>.</i></div><div class="s"><span class="led"></span>click anywhere to power on</div></div></div>
+<div id="power"><div class="in"><div class="m">lightbox<span class="dot"></span></div><div class="s"><span class="led"></span>click anywhere to power on</div></div></div>
 <div id="app">
 <header>
   <div class="mark">lightbox<i>.</i></div>
@@ -996,6 +998,65 @@ pin.addEventListener('keydown', e => {
   if (e.altKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); el.className = ELEM_K[+e.code.slice(5) - 1]; curLine = [...pin.children].indexOf(el); K.write[0] = +e.code.slice(5) - 1; SFX.tick(K.write[0] / 5); paintKnobs(); markCur(); }
 });
 
+
+/* ---------- the opening, three seconds. Research: make one point and show the name early (Design Details, timings of real site intros);
+   one symbol that sums up the film, a single bar of light on black that multiplies (Saul Bass); and end on the real thing, not a splash.
+   Here: the orange dot of the name drops and strikes a line of light. The line is your whole script, one tick per scene.
+   It folds into the six machines, and the camera walks up to one. ---------- */
+function intro(pw) {
+  const quick = store.get('lb4-intro') === '1', still = matchMedia('(prefers-reduced-motion: reduce)').matches; store.set('lb4-intro', '1');
+  let speed = quick ? 1.3 : 1;
+  const mEl = pw.querySelector('.m'), dot = pw.querySelector('.dot'), hint = pw.querySelector('.s'), ic = document.createElement('canvas'); ic.className = 'ic'; pw.prepend(ic);
+  const x = ic.getContext('2d'), vw = innerWidth, vh = innerHeight, D = Math.min(2, devicePixelRatio); ic.width = vw * D; ic.height = vh * D;
+  const dr = dot.getBoundingClientRect(), d0 = [dr.left + dr.width / 2, dr.top + dr.height / 2], rd = dr.width / 2;
+  pw.classList.add('playing'); pw.style.background = 'transparent'; hint.style.opacity = 0; dot.style.visibility = 'hidden';
+  // the room goes up behind, lit and live, so the fold can open onto it
+  booting = false; bootT = 0; reveal = 1; flightFrom = null; inRoom = true; roomHover = -1; CAM = { a: overview(), b: overview(), e: 1, dur: 1 }; MODES.forEach(m => renderInto(m.id, .5));
+  const sr = cv.getBoundingClientRect(), tiles = roomLayout().map(T => ({ x: sr.left + T.x, y: sr.top + T.y, w: T.w, h: T.h })), here = MODES.findIndex(m => m.id === mode);
+  const L = vw * .14, R = vw * .86, ly = d0[1] + 46, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
+  const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L), hereX = tx(CUR);
+  let T = 0, last = performance.now(), ticked = -1, landed = false, folded = false, entered = false, done = false;
+  const cl = v => Math.max(0, Math.min(1, v)), eo = v => 1 - Math.pow(1 - cl(v), 3), eio = v => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+  const skip = () => { if (T < 1.9) speed = 7; };
+  addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
+  if (still) T = 1.99;
+  SFX.tap(.3);
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt * speed; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
+    // the dark, with the machines showing through wherever the fold has drawn them
+    const open = tiles.map((t, i) => eio((T - 1.5 - i * .035) / .42)), veil = 1 - eo((T - 1.95) / .25);
+    x.fillStyle = `rgba(10,10,11,${veil.toFixed(3)})`; x.beginPath(); x.rect(0, 0, vw, vh); tiles.forEach((t, i) => { if (open[i] > 0) x.rect(t.x + t.w, t.y, -t.w, t.h * open[i]); }); x.fill('evenodd');
+    // 1. the dot flares, drops, and strikes
+    const drop = eio((T - .12) / .3), dy = d0[1] + (ly - d0[1]) * drop * drop, flare = 1 + 1.2 * Math.sin(Math.PI * cl(T / .3));
+    if (!landed && T >= .42) { landed = true; SFX.boot(); setTimeout(() => SFX.ambience(mode), 500); }
+    mEl.style.transform = `translateY(${(-34 * eo((T - .2) / .5)).toFixed(1)}px)`; mEl.style.opacity = (1 - eo((T - 1.35) / .3)).toFixed(3);
+    // 2. the line runs out both ways from the strike; a tick drops in for every scene it passes
+    const run = eo((T - .42) / .62), a0 = d0[0] - (d0[0] - L) * run, a1 = d0[0] + (R - d0[0]) * run, fold = eio((T - 1.3) / .5);
+    const segOf = i => Math.min(5, Math.floor((tx(i) - L) / (R - L) * 6)), mapX = (px, k) => { const t = tiles[k], s0 = L + k / 6 * (R - L), s1 = L + (k + 1) / 6 * (R - L); return px + ((t.x + (px - s0) / (s1 - s0) * t.w) - px) * fold; }, mapY = k => ly + (tiles[k].y - ly) * fold;
+    if (T > .42 && fold < 1) { x.lineCap = 'round';
+      for (let k = 0; k < 6; k++) { const s0 = Math.max(a0, L + k / 6 * (R - L) + (fold ? 3 : 0)), s1 = Math.min(a1, L + (k + 1) / 6 * (R - L) - (fold ? 3 : 0)); if (s1 <= s0) continue;
+        x.strokeStyle = `rgba(232,232,228,${(1 - fold * .2).toFixed(3)})`; x.lineWidth = 1.2; x.shadowColor = '#fff'; x.shadowBlur = 10 * (1 - fold); x.beginPath(); x.moveTo(mapX(s0, k), mapY(k)); x.lineTo(mapX(s1, k), mapY(k)); x.stroke(); }
+      x.shadowBlur = 0;
+      for (let i = 0; i < N; i++) { const p = tx(i); if (p < a0 || p > a1) continue; const k = segOf(i), age = cl(((p < d0[0] ? d0[0] - p : p - d0[0]) / Math.max(1, (R - L) / 2) - run) * -8), h = (6 + Math.min(40, S[i].len * 1.6)) * eo(age) * (1 - fold);
+        x.strokeStyle = i < WRITTEN ? 'rgba(232,232,228,.85)' : 'rgba(120,120,124,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(mapX(p, k), mapY(k) - h); x.lineTo(mapX(p, k), mapY(k)); x.stroke(); }
+      const passed = Math.floor(run * N); if (passed > ticked + 1 && T < 1.1) { ticked = passed; SFX.tick(.15 + run * .7, .45); } }
+    // the caption: whose script this is, under the line
+    const cap = cl((T - .75) / .25) * (1 - cl((T - 1.3) / .2)); if (cap > 0) { x.globalAlpha = cap; x.font = '400 12px "DM Sans"'; x.textAlign = 'center'; x.fillStyle = '#8a8a8e';
+      x.fillText(`The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written  ·  the whole script, in light`, vw / 2, ly + 34); x.globalAlpha = 1; }
+    // 3. the fold draws each machine's frame, top edge first, then the sides come down
+    if (T > 1.3) tiles.forEach((t, i) => { const e = eio((T - 1.55 - i * .035) / .4), al = 1 - eo((T - 2.05) / .3); if (e <= 0 || al <= 0) return; x.strokeStyle = i === here ? `rgba(240,86,31,${al})` : `rgba(232,232,228,${(.7 * al).toFixed(3)})`; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(t.x, t.y + t.h * e); x.lineTo(t.x, t.y); x.lineTo(t.x + t.w, t.y); x.lineTo(t.x + t.w, t.y + t.h * e); if (e > .98) x.lineTo(t.x, t.y + t.h); x.stroke(); });
+    // the orange mark: it lands, rides the line to your scene, then goes to the machine you will walk up to
+    const ride = eio((T - 1.0) / .3), toTile = eio((T - 1.45) / .5), ht = tiles[here];
+    let mx = d0[0] + (hereX - d0[0]) * ride, my = T < .42 ? dy : ly; mx += (ht.x + ht.w / 2 - mx) * toTile; my += (ht.y + ht.h / 2 - my) * toTile;
+    const ma = 1 - eo((T - 1.9) / .2); if (ma > 0) { const r = rd * (T < .42 ? flare : 1 + .8 * Math.exp(-(T - .42) * 14)); x.fillStyle = '#F0561F'; x.shadowColor = '#F0561F'; x.shadowBlur = 18 * Math.exp(-Math.max(0, T - .42) * 5) + 6; x.globalAlpha = ma; x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.shadowBlur = 0; x.globalAlpha = 1;
+      if (T > .42 && T < .75) { const k = (T - .42) / .33; x.strokeStyle = `rgba(240,86,31,${(1 - k).toFixed(3)})`; x.beginPath(); x.arc(mx, my, rd + k * 40, 0, 7); x.stroke(); } }   // the strike rings out once
+    if (!folded && T >= 1.3) { folded = true; SFX.room(1); }
+    // 4. walk up to the machine; the rest of the instrument comes up around it
+    if (!entered && T >= 1.98) { entered = true; ip = 0; SFX.prime(mode); go(mode); document.body.classList.remove('booting'); }
+    if (!done && T >= 2.4) { done = true; removeEventListener('pointerdown', skip, true); removeEventListener('keydown', skip, true); pw.remove(); setTimeout(() => SUP.hi(), 700); return; }
+    requestAnimationFrame(frame); }
+  requestAnimationFrame(frame); }
+
 /* ---------- modes, reveal, sound toggle ---------- */
 let reveal = 1, revealDur = .5;
 function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(null, '', `?m=${m}${Q.get('day') ? '&day=' + DAY : ''}${Q.get('power') ? '&power=' + Q.get('power') : ''}`);
@@ -1120,9 +1181,7 @@ Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '4
   const pw = document.getElementById('power');
   if (Q.get('power') === '0') { pw.remove(); bootT = 9; power = 1; sweep = 1; paintKnobs(); SUP.hi(); return; }
   booting = true; power = 0; sweep = 0; paintKnobs(); document.body.classList.add('booting');
-  const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go);
-    SFX.unlock(); setTimeout(() => SFX.boot(), 40); setTimeout(() => SFX.ambience(mode), 900); pw.classList.add('off'); setTimeout(() => pw.remove(), 700);
-    booting = false; bootT = 0; reveal = 0; revealDur = 1.1; setTimeout(() => SUP.hi(), 1500); setTimeout(() => document.body.classList.remove('booting'), 250); };
+  const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go); SFX.unlock(); intro(pw); };
   addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go);
   setTimeout(go, 6000); });   // never leave it looking stuck: power on by itself (silently, if nobody has clicked yet)
 </script>

@@ -93,3 +93,18 @@ What changed:
 - **The plate leans toward the cursor.** The raking light slides across the grooves, and the spoke under the pointer lifts.
 - **Develop strings ring when you brush across them**, and each one plucks its own string. **Breakdown strips lift** under the hand.
 - **Write: the page rolls up during the walk in.** It starts as soon as you pick Write, and its sound starts with it. Before, the page sat still and then re-rolled after landing.
+
+## Round 7: the opening (3 seconds)
+Research behind it:
+- **Design Details, timings of real site intros.** Make one point, stay under 3 s, and show the name well before the end.
+- **Saul Bass titles.** One symbol sums up the film, often a single bar of light on black that multiplies.
+- **General guidance.** End on the real page, not a throwaway splash. Don't replay it in full on every visit. Respect reduced motion.
+
+The sequence, after the click that turns it on (the click is also what lets the browser play sound):
+1. **0–0.4 s.** The orange dot of "lightbox." flares, drops and strikes, with the power-on sound and a single ring.
+2. **0.4–1.1 s.** A line of light runs out both ways from the strike. It is your script: one tick per scene, as tall as the scene is long. Written scenes are bright and unwritten ones are dim, and it makes a soft tick as it runs. A caption says whose script it is.
+3. **1.0–1.3 s.** The orange mark rides the line to the scene you are on.
+4. **1.3–2.0 s.** The line breaks into six and folds into the six machines of the room. Each frame draws itself top edge first, and the live machine appears inside it. The orange mark goes to the machine you are about to enter.
+5. **2.0–2.9 s.** The camera walks up to that machine, and the header and dials come up around it.
+
+Any click or key fast-forwards it. Repeat visits play it about 30% faster. With reduced motion set, it goes straight in.

@@ -162,9 +162,9 @@ export function createPrint(host) {
   new ResizeObserver(resize).observe(host);
   let raf = 0, lastF = 0; const t0 = performance.now(); 
   function frame(now) {
-    const dt = Math.min(.05, (now - (lastF || now)) / 1000); lastF = now; const k = 1 - Math.exp(-dt * 10), dd = dayT - dayF; dayF += dd * k; U_.uDay.value = dayF >= geo?.n - .001 ? 2 : frac(dayF); U_.uHeat.value += (Math.min(1, Math.abs(dd) * 1.6) - U_.uHeat.value) * (1 - Math.exp(-dt * 8));
+    const dt = Math.min(.05, (now - (lastF || now)) / 1000); lastF = now; const k = 1 - Math.exp(-dt * 5.5), dd = dayT - dayF; dayF += dd * k; U_.uDay.value = dayF >= geo?.n - .001 ? 2 : frac(dayF); U_.uHeat.value += (Math.min(1, Math.abs(dd) * 1.6) - U_.uHeat.value) * (1 - Math.exp(-dt * 8));
     lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 5)); lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 5)); if (base.y) { camera.position.set(base.x + lean.x * base.y * .035, base.y, base.z + lean.y * base.y * .03); camera.lookAt(0, 0, .2); }
-    const cw = U_.uCast.value; for (let t = 0; t < 8; t++) cw[t] += ((castT < 0 || castT === t ? 1 : 0) - cw[t]) * (1 - Math.exp(-dt * (6 + t * 1.2)));
+    const cw = U_.uCast.value; for (let t = 0; t < 8; t++) cw[t] += ((castT < 0 || castT === t ? 1 : 0) - cw[t]) * (1 - Math.exp(-dt * (3.5 + t * .8)));
     const a = -2.6 + state.light * 2.2 + Math.sin((now - t0) / 7000) * .03;                  // the light swings across the plate; it stays low, raking
     key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = (2.6 + state.light) * state.power; scene.environmentIntensity = .35 * (.12 + .88 * state.power);
     renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);

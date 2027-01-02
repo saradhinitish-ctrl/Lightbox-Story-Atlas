@@ -110,3 +110,31 @@ The sequence, after the click that turns it on (the click is also what lets the 
 Any click or key fast-forwards it. Repeat visits play it about 30% faster. With reduced motion set, it goes straight in.
 
 **Paced (round 7b).** The first cut felt rushed, so the beats are stretched to about 4.5 s: the strike 0.8 s, the line running out 1.2 s, a held breath on the finished line with its caption 1 s, the fold 1.1 s, and a slower walk-in (1.35 s). The sequence's own clock is remapped, so the choreography is the same.
+
+## Round 7c: nothing rushed
+The rushed feeling came from how things moved, not only from how long they took:
+- motions started at full speed;
+- several things moved at once;
+- nothing ever stood still.
+
+**The opening is re-choreographed in real seconds, and only one thing moves at a time:**
+
+| Time | What happens |
+|---|---|
+| 0–0.35 s | Stillness. |
+| 0.35–0.95 s | The dot swells. |
+| 0.95–1.5 s | It falls, under gravity, and strikes. The ring spreads flat across the table. |
+| 1.5–3.0 s | The line glides out and each tick rises behind it. |
+| 2.7–3.95 s | A held breath: the caption and the mark riding to your scene. |
+| 3.95–4.4 s | Everything but the line lets go. |
+| 4.25–5.55 s | The line lifts into the six frames, one after another. |
+| from 5.45 s | A slow 1.8 s walk into the machine. |
+
+Sine easing is used throughout, so nothing snaps.
+
+**Visuals.** The line has a soft halo and a core with a glow, a lightbox glow rises under it, and every tick has a faint reflection in the glass.
+
+**Site-wide pacing:**
+- Camera walks: 1.6 s between machines, 1.15 s from the room, 1.05 s into the room. The easing is mostly sine, which halves the peak speed, so a walk never lunges.
+- Machine start-up: 1.4 s.
+- Slower glides for the scene head, marks, day and cast, hover and the tag, the lesson card, and the desk opening.

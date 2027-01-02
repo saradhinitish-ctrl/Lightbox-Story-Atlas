@@ -51,7 +51,7 @@ main canvas.draw{position:absolute;inset:0;width:100%;height:100%}
 footer{display:grid;grid-template-columns:repeat(4,1fr) 1.5fr;border-top:1px solid var(--faint);background:linear-gradient(#0d0d0f,#0a0a0b 60%)}
 #mid{display:flex;min-height:0}
 #mid main{flex:1;min-width:0}
-#desk{width:0;overflow:hidden;flex:none;transition:width .55s cubic-bezier(.6,0,.2,1)}
+#desk{width:0;overflow:hidden;flex:none;transition:width .75s cubic-bezier(.45,0,.2,1)}
 body.desk #desk{width:412px}
 #desk>.in{width:400px;height:calc(100% - 22px);margin:10px 12px 12px 0;border:1px solid #1e1e21;border-radius:14px;background:linear-gradient(#0e0e10,#0b0b0c);display:flex;flex-direction:column;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff0a}
 #desk .hd{display:flex;align-items:center;gap:11px;padding:14px 16px 13px 18px;border-bottom:1px solid #1c1c1f}
@@ -321,7 +321,7 @@ const SK = { atlas: 0, develop: 1, visuals: 0, sequence: 0, breakdown: 0 };
 let CUR = WRITTEN - 1, curF = CUR;
 // marks fade, scene by scene, on the reel, the tape and the print; nothing lights in one frame
 const MA = new Float32Array(N); let MO = 0, lastMk = -1;
-function stepMarks(dt) { const mk = K.atlas[1], k = 1 - Math.exp(-dt * 7); let moving = Math.abs((mk ? 1 : 0) - MO) > .002; MO += ((mk ? 1 : 0) - MO) * k;
+function stepMarks(dt) { const mk = K.atlas[1], k = 1 - Math.exp(-dt * 4.5); let moving = Math.abs((mk ? 1 : 0) - MO) > .002; MO += ((mk ? 1 : 0) - MO) * k;
   if (mk) for (let i = 0; i < WRITTEN; i++) { const t = markOf(i, mk) ? 1 : 0, d = t - MA[i]; if (Math.abs(d) > .002) { moving = true; MA[i] += d * k; } else MA[i] = t; }
   return moving; }
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(j => parseInt(h.substr(j, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, j) => Math.round(v + (B[j] - v) * t).toString(16).padStart(2, '0')).join(''); };
@@ -701,9 +701,9 @@ function go(m) { if (booting) return; TOUR.close(true); if (m !== mode) TOUR.can
   if (m === mode && settled()) return;
   const from = CAM.b ? camNow() : focusOf(mode), same = m === mode;
   flightFrom = inRoom ? null : mode; if (!same) { MODES.forEach(x => { if (x.id !== m && x.id !== mode) renderInto(x.id, .5); }); setMode(m); ip = 0; } else { SFX.room(0); if (m === 'write') SFX.prime('write'); }
-  CAM = { a: from, b: focusOf(m), e: 0, dur: inRoom ? .85 : 1.25 }; inRoom = false; roomHover = -1; document.body.classList.remove('inroom'); }
+  CAM = { a: from, b: focusOf(m), e: 0, dur: inRoom ? 1.15 : 1.6 }; inRoom = false; roomHover = -1; document.body.classList.remove('inroom'); }
 function openRoom() { if (booting || inRoom) return; TOUR.close(true); TOUR.cancel(); flightFrom = null; MODES.forEach(x => renderInto(x.id, .5));
-  CAM = { a: camNow(), b: overview(), e: 0, dur: .8 }; inRoom = true; roomHover = MODES.findIndex(x => x.id === mode); document.body.classList.add('inroom');
+  CAM = { a: camNow(), b: overview(), e: 0, dur: 1.05 }; inRoom = true; roomHover = MODES.findIndex(x => x.id === mode); document.body.classList.add('inroom');
   SFX.room(1); SUP.room(); }
 document.getElementById('roomB').onclick = () => inRoom ? go(mode) : openRoom();
 function tileAt(x, y) { const c = camNow(), L = roomLayout(); for (let i = 0; i < 6; i++) { const T = L[i], X = (T.x - c.cx) * c.s + W / 2, Y = (T.y - c.cy) * c.s + H / 2; if (x >= X && x <= X + T.w * c.s && y >= Y && y <= Y + T.h * c.s + 44) return i; } return -1; }
@@ -951,7 +951,7 @@ const TOUR = (() => {
   function draw(dt) { if (!on) return; if (mode !== m0) { close(true); return; } const S2 = steps[st];
     if (S2.done && !ok && S2.done(base)) { ok = performance.now(); card.classList.add('ok'); ft.querySelector('.wait').innerHTML = '<b>✓</b> nice'; SFX.tap(1); setTimeout(() => { if (on && ok) next(); }, 900); }
     const tg2 = S2.at.map(f => f()).filter(Boolean).map(r => [r.left - 6, r.top - 6, r.width + 12, r.height + 12]); if (!tg2.length) return;
-    const k = 1 - Math.exp(-dt * 11); if (!holes || holes.length !== tg2.length) holes = tg2.map(r => [...r]); else holes = holes.map((h, i) => h.map((v, j) => v + (tg2[i][j] - v) * k));
+    const k = 1 - Math.exp(-dt * 7); if (!holes || holes.length !== tg2.length) holes = tg2.map(r => [...r]); else holes = holes.map((h, i) => h.map((v, j) => v + (tg2[i][j] - v) * k));
     const vw = innerWidth, vh = innerHeight; tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.clearRect(0, 0, vw, vh);
     tg.fillStyle = 'rgba(5,5,6,.72)'; tg.beginPath(); tg.rect(0, 0, vw, vh); holes.forEach(([x, y, w, h]) => tg.roundRect(x, y, w, h, 10)); tg.fill('evenodd');
     const pulse = S2.done && !ok ? .5 + .5 * Math.sin(performance.now() / 260) : 1;
@@ -962,7 +962,7 @@ const TOUR = (() => {
     const fits = (a, b) => !tg2.some(([rx, ry, rw, rh]) => a < rx + rw + 8 && a + cw > rx - 8 && b < ry + rh + 8 && b + ch > ry - 8);
     const cand = [[x + w + m, y + h / 2 - ch / 2], [x - m - cw, y + h / 2 - ch / 2], [x + w / 2 - cw / 2, y - m - ch], [x + w / 2 - cw / 2, y + h + m], [vw - cw - 24, 80], [24, 80]].map(([a, b]) => [Math.max(16, Math.min(vw - cw - 16, a)), Math.max(16, Math.min(vh - ch - 16, b))]);
     [tx, ty] = cand.find(([a, b]) => fits(a, b)) || cand[0];
-    if (cx === null) { cx = tx; cy = ty; } else { const kk = 1 - Math.exp(-dt * 9); cx += (tx - cx) * kk; cy += (ty - cy) * kk; }
+    if (cx === null) { cx = tx; cy = ty; } else { const kk = 1 - Math.exp(-dt * 6); cx += (tx - cx) * kk; cy += (ty - cy) * kk; }
     card.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;
     const ccx = Math.max(cx, Math.min(cx + cw, x + w / 2)), ccy = Math.max(cy, Math.min(cy + ch, y + h / 2)), hx = Math.max(x, Math.min(x + w, ccx)), hy = Math.max(y, Math.min(y + h, ccy));
     if (Math.hypot(hx - ccx, hy - ccy) > 14) { tg.strokeStyle = 'rgba(240,86,31,.75)'; tg.lineWidth = 1; tg.setLineDash([2, 4]); tg.beginPath(); tg.moveTo(ccx, ccy); tg.lineTo(hx, hy); tg.stroke(); tg.setLineDash([]); tg.fillStyle = '#F0561F'; tg.beginPath(); tg.arc(hx, hy, 3, 0, 7); tg.fill(); } }
@@ -1005,58 +1005,69 @@ pin.addEventListener('keydown', e => {
    It folds into the six machines, and the camera walks up to one. ---------- */
 function intro(pw) {
   const quick = store.get('lb4-intro') === '1', still = matchMedia('(prefers-reduced-motion: reduce)').matches; store.set('lb4-intro', '1');
-  let speed = quick ? 1.3 : 1;
+  let speed = quick ? 1.25 : 1;
   const mEl = pw.querySelector('.m'), dot = pw.querySelector('.dot'), hint = pw.querySelector('.s'), ic = document.createElement('canvas'); ic.className = 'ic'; pw.prepend(ic);
   const x = ic.getContext('2d'), vw = innerWidth, vh = innerHeight, D = Math.min(2, devicePixelRatio); ic.width = vw * D; ic.height = vh * D;
   const dr = dot.getBoundingClientRect(), d0 = [dr.left + dr.width / 2, dr.top + dr.height / 2], rd = dr.width / 2;
-  pw.classList.add('playing'); pw.style.background = 'transparent'; hint.style.opacity = 0; dot.style.visibility = 'hidden';
-  // the room goes up behind, lit and live, so the fold can open onto it
+  pw.classList.add('playing'); pw.style.background = 'transparent'; hint.style.opacity = 0; dot.style.visibility = 'hidden'; mEl.style.transition = 'none';
   booting = false; bootT = 0; reveal = 1; flightFrom = null; inRoom = true; roomHover = -1; CAM = { a: overview(), b: overview(), e: 1, dur: 1 }; MODES.forEach(m => renderInto(m.id, .5));
   const sr = cv.getBoundingClientRect(), tiles = roomLayout().map(T => ({ x: sr.left + T.x, y: sr.top + T.y, w: T.w, h: T.h })), here = MODES.findIndex(m => m.id === mode);
-  const L = vw * .14, R = vw * .86, ly = d0[1] + 46, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
-  const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L), hereX = tx(CUR);
-  // the beats, paced: each part gets time to land before the next one starts (real seconds → the sequence's own clock)
-  const BEATS = [[0, 0], [.8, .42], [2.0, 1.04], [3.0, 1.3], [4.1, 2.0], [4.6, 2.4]];
-  const clock = r => { for (let i = 1; i < BEATS.length; i++) if (r <= BEATS[i][0]) { const [r0, t0] = BEATS[i - 1], [r1, t1] = BEATS[i]; return t0 + (r - r0) / (r1 - r0) * (t1 - t0); } return 9; };
-  let Rt = 0, T = 0, last = performance.now(), ticked = -1, landed = false, folded = false, entered = false, done = false;
-  const cl = v => Math.max(0, Math.min(1, v)), eo = v => 1 - Math.pow(1 - cl(v), 3), eio = v => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
-  const skip = () => { if (T < 1.9) speed = 6; };
+  const L = vw * .14, R = vw * .86, ly = d0[1] + 58, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
+  const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L), hereX = tx(CUR), th = i => 7 + Math.min(44, S[i].len * 1.7);
+  const cl = v => Math.max(0, Math.min(1, v)), sio = v => .5 - .5 * Math.cos(Math.PI * cl(v)), so = v => Math.sin(Math.PI / 2 * cl(v)), eo = v => 1 - Math.pow(1 - cl(v), 3), ei = v => cl(v) * cl(v);
+  // one thing moves at a time, and each settles before the next begins. Real seconds:
+  const B = { flare: [.35, .95], drop: [.95, 1.5], strike: 1.5, line: [1.5, 3.0], cap: [2.7, 3.2], ride: [3.15, 3.95], out: [3.95, 4.4], fold: [4.25, 5.15], frame: [4.75, 5.55], veil: [5.35, 5.9], walk: 5.45, end: 6.0 };
+  const at = (k, t) => (t - B[k][0]) / (B[k][1] - B[k][0]);
+  // when the front of the line passes each scene (the line runs out on a sine, so invert it)
+  const reach = tiles.length && Math.max(d0[0] - L, R - d0[0]), passT = i => { const p = tx(i), f = cl(Math.abs(p - d0[0]) / (p < d0[0] ? d0[0] - L : R - d0[0])); return B.line[0] + Math.asin(f) * 2 / Math.PI * (B.line[1] - B.line[0]); };
+  const PT = S.map((_, i) => passT(i)), order = S.map((_, i) => i).sort((p, q) => PT[p] - PT[q]); let nextTick = 0;
+  let t = 0, last = performance.now(), landed = false, folded = false, entered = false, done = false;
+  const skip = () => { if (t < B.walk - .1) speed = 6; };
   addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
-  if (still) Rt = 4.08;
-  SFX.tap(.3);
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; Rt += dt * speed; T = clock(Rt); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
-    // the dark, with the machines showing through wherever the fold has drawn them
-    const open = tiles.map((t, i) => eio((T - 1.5 - i * .035) / .42)), veil = 1 - eo((T - 1.95) / .25);
-    x.fillStyle = `rgba(10,10,11,${veil.toFixed(3)})`; x.beginPath(); x.rect(0, 0, vw, vh); tiles.forEach((t, i) => { if (open[i] > 0) x.rect(t.x + t.w, t.y, -t.w, t.h * open[i]); }); x.fill('evenodd');
-    // 1. the dot flares, drops, and strikes
-    const drop = eio((T - .12) / .3), dy = d0[1] + (ly - d0[1]) * drop * drop, flare = 1 + 1.2 * Math.sin(Math.PI * cl(T / .3));
-    if (!landed && T >= .42) { landed = true; SFX.boot(); setTimeout(() => SFX.ambience(mode), 500); }
-    mEl.style.transform = `translateY(${(-34 * eo((T - .2) / .5)).toFixed(1)}px)`; mEl.style.opacity = (1 - eo((T - 1.35) / .3)).toFixed(3);
-    // 2. the line runs out both ways from the strike; a tick drops in for every scene it passes
-    const run = eo((T - .42) / .62), a0 = d0[0] - (d0[0] - L) * run, a1 = d0[0] + (R - d0[0]) * run, fold = eio((T - 1.3) / .5);
-    const segOf = i => Math.min(5, Math.floor((tx(i) - L) / (R - L) * 6)), mapX = (px, k) => { const t = tiles[k], s0 = L + k / 6 * (R - L), s1 = L + (k + 1) / 6 * (R - L); return px + ((t.x + (px - s0) / (s1 - s0) * t.w) - px) * fold; }, mapY = k => ly + (tiles[k].y - ly) * fold;
-    if (T > .42 && fold < 1) { x.lineCap = 'round';
-      for (let k = 0; k < 6; k++) { const s0 = Math.max(a0, L + k / 6 * (R - L) + (fold ? 3 : 0)), s1 = Math.min(a1, L + (k + 1) / 6 * (R - L) - (fold ? 3 : 0)); if (s1 <= s0) continue;
-        x.strokeStyle = `rgba(232,232,228,${(1 - fold * .2).toFixed(3)})`; x.lineWidth = 1.2; x.shadowColor = '#fff'; x.shadowBlur = 10 * (1 - fold); x.beginPath(); x.moveTo(mapX(s0, k), mapY(k)); x.lineTo(mapX(s1, k), mapY(k)); x.stroke(); }
-      x.shadowBlur = 0;
-      for (let i = 0; i < N; i++) { const p = tx(i); if (p < a0 || p > a1) continue; const k = segOf(i), age = cl(((p < d0[0] ? d0[0] - p : p - d0[0]) / Math.max(1, (R - L) / 2) - run) * -8), h = (6 + Math.min(40, S[i].len * 1.6)) * eo(age) * (1 - fold);
-        x.strokeStyle = i < WRITTEN ? 'rgba(232,232,228,.85)' : 'rgba(120,120,124,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(mapX(p, k), mapY(k) - h); x.lineTo(mapX(p, k), mapY(k)); x.stroke(); }
-      const passed = Math.floor(run * N); if (passed > ticked + 1 && T < 1.1) { ticked = passed; SFX.tick(.15 + run * .7, .45); } }
-    // the caption: whose script this is, under the line
-    const cap = cl((T - .75) / .25) * (1 - cl((T - 1.3) / .2)); if (cap > 0) { x.globalAlpha = cap; x.font = '400 12px "DM Sans"'; x.textAlign = 'center'; x.fillStyle = '#8a8a8e';
-      x.fillText(`The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written  ·  the whole script, in light`, vw / 2, ly + 34); x.globalAlpha = 1; }
-    // 3. the fold draws each machine's frame, top edge first, then the sides come down
-    if (T > 1.3) tiles.forEach((t, i) => { const e = eio((T - 1.55 - i * .035) / .4), al = 1 - eo((T - 2.05) / .3); if (e <= 0 || al <= 0) return; x.strokeStyle = i === here ? `rgba(240,86,31,${al})` : `rgba(232,232,228,${(.7 * al).toFixed(3)})`; x.lineWidth = 1;
-      x.beginPath(); x.moveTo(t.x, t.y + t.h * e); x.lineTo(t.x, t.y); x.lineTo(t.x + t.w, t.y); x.lineTo(t.x + t.w, t.y + t.h * e); if (e > .98) x.lineTo(t.x, t.y + t.h); x.stroke(); });
-    // the orange mark: it lands, rides the line to your scene, then goes to the machine you will walk up to
-    const ride = eio((T - 1.0) / .3), toTile = eio((T - 1.45) / .5), ht = tiles[here];
-    let mx = d0[0] + (hereX - d0[0]) * ride, my = T < .42 ? dy : ly; mx += (ht.x + ht.w / 2 - mx) * toTile; my += (ht.y + ht.h / 2 - my) * toTile;
-    const ma = 1 - eo((T - 1.9) / .2); if (ma > 0) { const r = rd * (T < .42 ? flare : 1 + .8 * Math.exp(-(T - .42) * 14)); x.fillStyle = '#F0561F'; x.shadowColor = '#F0561F'; x.shadowBlur = 18 * Math.exp(-Math.max(0, T - .42) * 5) + 6; x.globalAlpha = ma; x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.shadowBlur = 0; x.globalAlpha = 1;
-      if (T > .42 && T < .75) { const k = (T - .42) / .33; x.strokeStyle = `rgba(240,86,31,${(1 - k).toFixed(3)})`; x.beginPath(); x.arc(mx, my, rd + k * 40, 0, 7); x.stroke(); } }   // the strike rings out once
-    if (!folded && T >= 1.3) { folded = true; SFX.room(1); }
+  if (still) t = B.walk - .05;
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt * speed; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
+    // the dark, with the machines showing through wherever their frames have been drawn
+    const op = tiles.map((_, i) => sio((t - B.frame[0] - i * .06) / (B.frame[1] - B.frame[0]))), veil = 1 - sio(at('veil', t));
+    x.fillStyle = `rgba(10,10,11,${veil.toFixed(3)})`; x.beginPath(); x.rect(0, 0, vw, vh); tiles.forEach((tl, i) => { if (op[i] > 0) x.rect(tl.x + tl.w, tl.y, -tl.w, tl.h * op[i]); }); x.fill('evenodd');
+    const lineVis = cl((t - B.strike) / .3) * (1 - sio(at('fold', t)));
+    // light coming up through the table under the line, the way a lightbox glows
+    if (lineVis > 0) { const gr = x.createRadialGradient(vw / 2, ly, 0, vw / 2, ly, vw * .5); gr.addColorStop(0, `rgba(232,232,228,${(.055 * lineVis).toFixed(3)})`); gr.addColorStop(1, 'rgba(232,232,228,0)');
+      x.save(); x.translate(0, ly); x.scale(1, .22); x.translate(0, -ly); x.fillStyle = gr; x.fillRect(0, ly - vw * .5, vw, vw); x.restore(); }
+    // 1. the dot breathes, swells, then falls, and strikes
+    const swell = sio(at('flare', t)) * (1 - ei((t - B.drop[0]) / .25)), fall = ei(at('drop', t)), my0 = d0[1] + (ly - d0[1]) * fall;
+    if (!landed && t >= B.strike) { landed = true; SFX.boot(); setTimeout(() => SFX.ambience(mode), 700); }
+    mEl.style.transform = `translateY(${(-40 * sio((t - 1.1) / 1.2)).toFixed(1)}px)`; mEl.style.opacity = (1 - sio(at('out', t))).toFixed(3);
+    // 2. the line runs out both ways, fast at the strike and gliding to rest; each scene's tick rises behind it
+    const run = so(at('line', t)), a0 = d0[0] - (d0[0] - L) * run, a1 = d0[0] + (R - d0[0]) * run;
+    const segF = k => sio((t - B.fold[0] - k * .05) / (B.fold[1] - B.fold[0])), segOf = i => Math.min(5, Math.floor((tx(i) - L) / (R - L) * 6));
+    const mapX = (px, k) => { const tl = tiles[k], s0 = L + k / 6 * (R - L), s1 = L + (k + 1) / 6 * (R - L), f = segF(k); return px + ((tl.x + (px - s0) / (s1 - s0) * tl.w) - px) * f; }, mapY = k => ly + (tiles[k].y - ly) * segF(k);
+    if (t > B.strike && segF(5) < 1) { x.lineCap = 'round';
+      const seg = (k, glow) => { const f = segF(k), s0 = Math.max(a0, L + k / 6 * (R - L) + 4 * f), s1 = Math.min(a1, L + (k + 1) / 6 * (R - L) - 4 * f); if (s1 <= s0) return; x.beginPath(); x.moveTo(mapX(s0, k), mapY(k)); x.lineTo(mapX(s1, k), mapY(k)); x.stroke(); };
+      x.strokeStyle = 'rgba(232,232,228,.10)'; x.lineWidth = 7; for (let k = 0; k < 6; k++) seg(k);           // the soft light around the line
+      x.strokeStyle = 'rgba(244,244,240,.95)'; x.lineWidth = 1.2; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 9; for (let k = 0; k < 6; k++) seg(k); x.shadowBlur = 0;
+      for (let i = 0; i < N; i++) { const k = segOf(i), f = segF(k), rise = eo((t - PT[i]) / .5); if (rise <= 0 || f >= 1) continue; const px = mapX(tx(i), k), py = mapY(k), h = th(i) * rise * (1 - f);
+        const wr = i < WRITTEN, al = (wr ? .9 : .42) * (1 - f);
+        x.strokeStyle = `rgba(232,232,228,${al.toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py - h); x.lineTo(px, py); x.stroke();
+        // its reflection in the glass, shorter and fading downwards
+        const rg = x.createLinearGradient(0, py, 0, py + h * .55); rg.addColorStop(0, `rgba(232,232,228,${(al * .28).toFixed(3)})`); rg.addColorStop(1, 'rgba(232,232,228,0)'); x.strokeStyle = rg; x.beginPath(); x.moveTo(px, py + 3); x.lineTo(px, py + 3 + h * .55); x.stroke(); }
+      while (nextTick < order.length && t >= PT[order[nextTick]]) { const i = order[nextTick++]; if (speed < 2) SFX.tick(.15 + (i / N) * .7, .32); } }
+    // the caption rises into place under the line, and is held long enough to read
+    const cap = sio(at('cap', t)) * (1 - sio(at('out', t))); if (cap > 0) { x.globalAlpha = cap; x.font = '400 12.5px "DM Sans"'; x.textAlign = 'center'; x.fillStyle = '#9a9a9e';
+      x.fillText(`The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written`, vw / 2, ly + 62 + 6 * (1 - cap)); x.fillStyle = '#5c5c60'; x.font = 'italic 400 17px "Instrument Serif"'; x.fillText('the whole script, in light', vw / 2, ly + 86 + 6 * (1 - cap)); x.globalAlpha = 1; }
+    // 3. each piece of the line becomes the top of a machine; its sides come down, and the machine is there inside
+    tiles.forEach((tl, i) => { const e = op[i], al = 1 - sio((t - B.veil[0]) / .5); if (e <= 0 || al <= 0) return; x.strokeStyle = i === here ? `rgba(240,86,31,${al.toFixed(3)})` : `rgba(232,232,228,${(.75 * al).toFixed(3)})`; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(tl.x, tl.y + tl.h * e); x.lineTo(tl.x, tl.y); x.lineTo(tl.x + tl.w, tl.y); x.lineTo(tl.x + tl.w, tl.y + tl.h * e); if (e > .99) x.lineTo(tl.x, tl.y + tl.h); x.stroke(); });
+    // the orange mark: falls, strikes, rides the line to your scene, then goes to the machine you will walk up to
+    const ride = sio(at('ride', t)), toTile = sio((t - B.fold[0] - .15) / (B.fold[1] - B.fold[0])), ht = tiles[here];
+    let mx = d0[0] + (hereX - d0[0]) * ride, my = t < B.strike ? my0 : ly; mx += (ht.x + ht.w / 2 - mx) * toTile; my += (ht.y + ht.h / 2 - my) * toTile;
+    const ma = 1 - sio((t - B.veil[0]) / .35); if (ma > 0) { const since = t - B.strike, r = rd * (t < B.strike ? 1 + .9 * swell : 1 + .7 * Math.exp(-since * 6));
+      x.globalAlpha = ma; x.fillStyle = '#F0561F'; x.shadowColor = '#F0561F'; x.shadowBlur = t < B.strike ? 8 + 22 * swell : 6 + 24 * Math.exp(-since * 3); x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.shadowBlur = 0;
+      if (since > 0 && since < 1.1) { const k = eo(since / 1.1); x.strokeStyle = `rgba(240,86,31,${(.8 * (1 - k)).toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.ellipse(mx, my, rd + k * 90, (rd + k * 90) * .28, 0, 0, 7); x.stroke(); }   // the strike rings out across the table, once
+      x.globalAlpha = 1; }
+    if (!folded && t >= B.fold[0]) { folded = true; SFX.room(1); }
     // 4. walk up to the machine; the rest of the instrument comes up around it
-    if (!entered && T >= 1.98) { entered = true; ip = 0; SFX.prime(mode); go(mode); CAM.dur = speed > 2 ? .85 : 1.35; document.body.classList.remove('booting'); }
-    if (!done && T >= 2.4) { done = true; removeEventListener('pointerdown', skip, true); removeEventListener('keydown', skip, true); pw.remove(); setTimeout(() => SUP.hi(), 700); return; }
+    if (!entered && t >= B.walk) { entered = true; ip = 0; SFX.prime(mode); go(mode); CAM.dur = speed > 2 ? 1 : 1.8; document.body.classList.remove('booting'); }
+    if (!done && t >= B.end) { done = true; removeEventListener('pointerdown', skip, true); removeEventListener('keydown', skip, true); pw.remove(); setTimeout(() => SUP.hi(), 1200); return; }
     requestAnimationFrame(frame); }
   requestAnimationFrame(frame); }
 
@@ -1072,7 +1083,7 @@ function setMode(m, quiet) { const prev = mode; mode = m; history.replaceState(n
   SFX.motorRun(m === 'sequence' && K.sequence[1] ? 14 + K.sequence[2] * 6 : 0); lastSel = -1; paintKnobs(); if (!quiet) SUP.enter(m); }
 // mode change: the old screen dissolves and softens while the new one settles forward from a touch of depth
 const SNAP = document.createElement('canvas'); let xf = 1, xdir = 1;
-const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeIO = x => { x = Math.max(0, Math.min(1, x)); const c = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; return c * .35 + (.5 - .5 * Math.cos(Math.PI * x)) * .65; };
 const sndBtn = document.getElementById('snd'), sndW = document.getElementById('sndw');
 function setSound(v) { SFX.setOn(v); sndW.style.opacity = v ? 1 : .15; sndBtn.querySelector('span').textContent = v ? 'sound' : 'muted'; store.set('lb4-sound', v ? '1' : '0'); }
 sndBtn.onclick = () => { SFX.unlock(); setSound(!SFX.isOn()); if (SFX.isOn()) SFX.tap(); };
@@ -1132,21 +1143,21 @@ plateEl.addEventListener('pointerup', () => { plateDrag = false; });
 function touchFrame(dt) {
   const live = settled() && pIn && !(drag && drag.tape != null && drag.moved), h = live ? hitAt(PX, PY) : null, sc = h && h.fn.scene != null ? h.fn.scene : -1;
   if (sc !== HS) { if (sc >= 0 && !drag) SFX.tick(.1 + (sc % 9) * .05, .3); HS = sc; }
-  if (h) { const to = [h.x, h.y, h.w, h.h]; hovR = hovR && hovA > .05 ? hovR.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 24))) : to; }
-  hovA += ((h ? 1 : 0) - hovA) * (1 - Math.exp(-dt * 16));
+  if (h) { const to = [h.x, h.y, h.w, h.h]; hovR = hovR && hovA > .05 ? hovR.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 14))) : to; }
+  hovA += ((h ? 1 : 0) - hovA) * (1 - Math.exp(-dt * 10));
   if (hovR && hovA > .02 && settled()) { const [x, y, w, hh] = hovR, k = Math.max(3, Math.min(9, w / 3, hh / 3)); g.save(); g.globalAlpha = hovA * .9; g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath();
     [[x - 3, y - 3, 1, 1], [x + w + 3, y - 3, -1, 1], [x - 3, y + hh + 3, 1, -1], [x + w + 3, y + hh + 3, -1, -1]].forEach(([px, py, sx, sy]) => { g.moveTo(px + sx * k, py); g.lineTo(px, py); g.lineTo(px, py + sy * k); }); g.stroke(); g.restore(); }
   if (!(mode === 'atlas' && plateHov >= 0)) showTag(sc >= 0 && live ? sceneTag(sc) : '');
-  const tw = tagEl.offsetWidth, tx = Math.min(innerWidth - tw - 12, CX + 16), ty = CY + 20; tagX += (tx - tagX) * (1 - Math.exp(-dt * 20)); tagY += (ty - tagY) * (1 - Math.exp(-dt * 20)); if (!tagOn) { tagX = tx; tagY = ty; }
+  const tw = tagEl.offsetWidth, tx = Math.min(innerWidth - tw - 12, CX + 16), ty = CY + 20; tagX += (tx - tagX) * (1 - Math.exp(-dt * 12)); tagY += (ty - tagY) * (1 - Math.exp(-dt * 12)); if (!tagOn) { tagX = tx; tagY = ty; }
   tagEl.style.transform = `translate(${tagX.toFixed(1)}px,${tagY.toFixed(1)}px)`;
-  for (let c = 0; c < PL.length; c++) PL[c] += dt; for (let i = 0; i < N; i++) LIFT[i] += ((mode === 'breakdown' && i === HS ? 1 : 0) - LIFT[i]) * (1 - Math.exp(-dt * 14)); }
+  for (let c = 0; c < PL.length; c++) PL[c] += dt; for (let i = 0; i < N; i++) LIFT[i] += ((mode === 'breakdown' && i === HS ? 1 : 0) - LIFT[i]) * (1 - Math.exp(-dt * 9)); }
 
 /* ---------- the loop ---------- */
 let last = performance.now(), lastSel = -1, power = 1, booting = false, bootT = 0;
 const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; pluck += dt;
-  ease = 1 - Math.exp(-dt * (mode === 'breakdown' && ip < 1 ? 7 : 12)); if (ip < 1 && CAM.e > .2 && !inRoom) ip = Math.min(1, ip + dt / 1.05);   // the machine starts up as the camera arrives
-  const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 13)); if (Math.abs(CUR - curF) < .002) curF = CUR;
+  ease = 1 - Math.exp(-dt * (mode === 'breakdown' && ip < 1 ? 5 : 8)); if (ip < 1 && CAM.e > .2 && !inRoom) ip = Math.min(1, ip + dt / 1.4);   // the machine starts up as the camera arrives
+  const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 8)); if (Math.abs(CUR - curF) < .002) curF = CUR;
   if (!booting && bootT < 1.8) { bootT += dt; power = easeOut(bootT / 1.6); sweep = easeOut((bootT - .25) / 1.1); paintKnobs(); }
   if (mode === 'sequence' && K.sequence[1]) { readT += dt * PACE[K.sequence[2]]; if (readT >= S[CUR].len / 8 * 60) { readT = 0;
       if (CUR < WRITTEN - 1) { K.sequence[0] = ++CUR; SFX.tick(.3); } else { K.sequence[1] = 0; SFX.motorRun(0); } paintKnobs(); } }

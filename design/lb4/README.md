@@ -50,3 +50,13 @@ Open `?m=atlas|develop|write|visuals|sequence|breakdown`, with `&day=N` to see t
   - Sequence ③ fps → **pace**: read-through speed, 1–60×.
   - Sequence ④ trim → **length**: estimated running time against a 90–120 min target.
   - The ninth, Develop ① "pluck", was renamed **character**; it always chose whose string is lit.
+
+## Round 4: the room, the camera, the script supervisor
+
+- **The switch is the room.** Press **esc**, click **room** in the header, or pinch out, and the camera steps back. All six machines hang on one wall. Each is live and drawn by the same code as the stage, and the orange mark is the same scene in every one. Hover a machine to hear what it is for. Click it, press 1–6, or use the arrows and Enter.
+- **Transitions are one camera move.** Going from one machine to another pulls back just far enough to see both, travels, and pushes in. The zoom runs in log space, so it feels like walking. The machine you are heading for starts up as you arrive: reels spin up, prints develop, strips slide in. A dolly rumble plays, and the room tone opens up as you step back.
+- **Script supervisor.** This is the helper in the rail: a stopwatch, because script supervisors time scenes on set. It is not an AI. It reads this script and says what it sees in plain words, typing each message out:
+  - It greets you when you arrive at a machine.
+  - It says what a dial does when you hover it, and what changed in the script when you turn it (for example, "Mira and Rao are together in 4 scenes. They barely meet.").
+  - Its "tell me something" button gives observations worked out from the data.
+- **Walk me through (?).** A viewfinder frames one part of the machine, and a card says what it is in one sentence. Each machine has 4–5 steps. Use the arrows or click to go on, and esc to close.

@@ -133,15 +133,25 @@ export function motorRun(fps) {
 // the room: a constant bed under everything, a high-floor edit room in New York at night (recorded, 20 s, crossfaded into a seamless loop),
 // with the building's 60 Hz mains hum under it. It leans with the machine you are at, and drops back while you write.
 const ROOM = { atlas: [4200, 1], develop: [3000, .9], write: [1700, .62], visuals: [3200, .9], sequence: [5200, 1.05], breakdown: [3600, .9] };
-let room = null;
+let bed = null, bedLvl = 1;
 export function ambience(m = 'atlas') {
-  if (!ctx) return; const [cut, lvl] = ROOM[m] || ROOM.atlas, t0 = ctx.currentTime;
-  if (!room) {
+  if (!ctx) return; const [cut, lvl] = ROOM[m] || ROOM.atlas, t0 = ctx.currentTime; bedLvl = lvl;
+  if (!bed) {
     const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = .4; g.gain.value = 0; lp.connect(g); g.connect(master);
     const mains = ctx.createOscillator(), m2 = ctx.createOscillator(), mg = ctx.createGain(); mains.frequency.value = 60; m2.frequency.value = 120; mg.gain.value = .006; mains.connect(mg); m2.connect(mg); mg.connect(lp); mains.start(); m2.start();
-    room = { lp, g, src: null };
-    fetch('sfx/ambience.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .06; s.loopEnd = b.duration - .06; s.connect(lp); s.start(0, .06); room.src = s; }).catch(() => {});
+    bed = { lp, g, src: null };
+    fetch('sfx/ambience.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .06; s.loopEnd = b.duration - .06; s.connect(lp); s.start(0, .06); bed.src = s; }).catch(() => {});
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.55 * lvl, t0 + 4);                      // comes up slowly after power-on
-  } else { room.g.gain.setTargetAtTime(.55 * lvl, t0, .6); }
-  room.lp.frequency.setTargetAtTime(cut, t0, .5);
+  } else { bed.g.gain.setTargetAtTime(.55 * lvl, t0, .6); }
+  bed.lp.frequency.setTargetAtTime(cut, t0, .5);
+}
+// stepping back into the room, or walking up to a machine: the camera dolly rolling on its track (low, lowpassed noise that swells and settles,
+// with the rail joints ticking under it) while the room tone opens up as you step back and closes in as you walk up to a machine
+export function room(open = 1) {
+  if (!ok()) return; const t0 = ctx.currentTime, d = jit(.72, .1), n = noise(d + .1), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+  lp.type = 'lowpass'; lp.Q.value = .7; lp.frequency.setValueAtTime(open ? 220 : 520, t0); lp.frequency.exponentialRampToValueAtTime(open ? 520 : 200, t0 + d);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(jit(.11, .15), t0 + d * .45); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  n.connect(lp); lp.connect(g); g.connect(bus); n.start(t0); n.stop(t0 + d + .1);
+  for (let k = 0; k < 3; k++) click(t0 + d * (.2 + k * .22) + Math.random() * .02, jit(900, .2), 3, .012, .02);
+  if (bed) bed.g.gain.setTargetAtTime(.55 * bedLvl * (open ? 1.5 : 1), t0, .5);
 }

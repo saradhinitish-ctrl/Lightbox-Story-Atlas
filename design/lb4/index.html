@@ -39,14 +39,21 @@ header{display:flex;align-items:center;gap:28px;padding:0 26px;border-bottom:1px
 #small a.ws{color:var(--line);font-size:14px;border-bottom:1px solid #4a4a4e;text-decoration:none;padding-bottom:2px}
 #small img{display:block;width:100%;margin-top:34px;border-radius:10px;border:1px solid #1e1e21}
 @media (max-width:860px),(max-height:520px){#small{display:block}}
-#power{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;cursor:pointer;transition:opacity .6s}
+#power{position:fixed;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 46%,#131315 0%,#0b0b0c 58%,#060607 100%);z-index:9;display:grid;place-items:center;cursor:pointer;transition:opacity .6s}
 #power.off{opacity:0;pointer-events:none}
 #power .in{text-align:center}
-#power .m{font:400 64px/1 "Instrument Serif";letter-spacing:-.01em}
+#power .m{font:400 76px/1 "Instrument Serif";letter-spacing:-.01em;will-change:transform,opacity,letter-spacing}
+#power .m .l{display:inline-block;opacity:0;animation:surface 1.6s cubic-bezier(.25,.1,.25,1) forwards;animation-delay:calc(.35s + var(--i) * .11s)}
+@keyframes surface{0%{opacity:0;filter:blur(10px);transform:translateY(10px)}60%{opacity:.85;filter:blur(1px)}100%{opacity:1;filter:blur(0);transform:none}}
+#power .m .dot{opacity:0;animation:dotin 1.4s ease-out 1.55s forwards}
+@keyframes dotin{0%{opacity:0;box-shadow:0 0 0 0 #F0561F00}50%{opacity:1;box-shadow:0 0 22px 4px #F0561F88}100%{opacity:1;box-shadow:0 0 10px 1px #F0561F55}}
+#power .s,#power .k{opacity:0;animation:hintin 1.2s ease-out 2.4s forwards}
+#power .k{margin-top:10px;font:400 10px "DM Mono";color:#48484c;letter-spacing:.06em;animation-delay:3s}
+@keyframes hintin{to{opacity:1}}
 #power .m .dot{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--sig);margin-left:.05em}
-#power .in{position:relative;z-index:1}#power .s{transition:opacity .25s}#power canvas.ic{position:absolute;inset:0;width:100%;height:100%}
+#power .in{position:relative;z-index:1}#power.playing .s,#power.playing .k{animation:none;opacity:0;transition:opacity .6s}#power canvas.ic{position:absolute;inset:0;width:100%;height:100%}
 #power.playing{cursor:default}
-#power .s{margin-top:18px;color:var(--dim);font-size:12.5px}
+#power .s{margin-top:26px;color:#8a8a8e;font-size:12.5px;letter-spacing:.02em}
 #power .led{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sig);margin-right:9px;animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 header,footer{transition:opacity .9s cubic-bezier(.4,0,.2,1)}
@@ -225,7 +232,7 @@ footer .knob{transition:opacity .4s,background .25s}
 </head>
 <body>
 <div id="small"><div><div class="m">lightbox<span class="dot"></span></div><p>Lightbox is an instrument for a real screen: six machines, four dials, one script.</p><p class="d">Open this page on a laptop or desktop.</p><p><a class="ws" href="/studio">Open your Lightbox workspace →</a></p><img src="og.png" alt="The atlas machine: a tape deck of the script and an engraved steel story print"></div></div>
-<div id="power"><div class="in"><div class="m">lightbox<span class="dot"></span></div><div class="s"><span class="led"></span>click anywhere to power on</div></div></div>
+<div id="power"><div class="in"><div class="m"><span class="l" style="--i:0">l</span><span class="l" style="--i:1">i</span><span class="l" style="--i:2">g</span><span class="l" style="--i:3">h</span><span class="l" style="--i:4">t</span><span class="l" style="--i:5">b</span><span class="l" style="--i:6">o</span><span class="l" style="--i:7">x</span><span class="dot"></span></div><div class="s"><span class="led"></span>click anywhere to begin</div><div class="k">esc skips the opening</div></div></div>
 <div id="app">
 <header>
   <div class="mark">lightbox<i>.</i></div>
@@ -1023,72 +1030,89 @@ pin.addEventListener('keydown', e => {
    Here: the orange dot of the name drops and strikes a line of light. The line is your whole script, one tick per scene.
    It folds into the six machines, and the camera walks up to one. ---------- */
 function intro(pw) {
-  const quick = store.get('lb4-intro') === '1', still = matchMedia('(prefers-reduced-motion: reduce)').matches; store.set('lb4-intro', '1');
-  let speed = quick ? 1.25 : 1;
-  const mEl = pw.querySelector('.m'), dot = pw.querySelector('.dot'), hint = pw.querySelector('.s'), ic = document.createElement('canvas'); ic.className = 'ic'; pw.prepend(ic);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mEl = pw.querySelector('.m'), dot = pw.querySelector('.dot'), ic = document.createElement('canvas'); ic.className = 'ic'; pw.prepend(ic);
   const x = ic.getContext('2d'), vw = innerWidth, vh = innerHeight, D = Math.min(2, devicePixelRatio); ic.width = vw * D; ic.height = vh * D;
-  const dr = dot.getBoundingClientRect(), d0 = [dr.left + dr.width / 2, dr.top + dr.height / 2], rd = dr.width / 2;
-  pw.classList.add('playing'); pw.style.background = 'transparent'; hint.style.opacity = 0; dot.style.visibility = 'hidden'; mEl.style.transition = 'none';
-  booting = false; bootT = 0; reveal = 1; flightFrom = null; inRoom = true; roomHover = -1; CAM = { a: overview(), b: overview(), e: 1, dur: 1 }; MODES.forEach(m => renderInto(m.id, .5));
-  const sr = cv.getBoundingClientRect(), tiles = roomLayout().map(T => ({ x: sr.left + T.x, y: sr.top + T.y, w: T.w, h: T.h })), here = MODES.findIndex(m => m.id === mode);
-  const L = vw * .14, R = vw * .86, ly = d0[1] + 58, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
-  const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L), hereX = tx(CUR), th = i => 7 + Math.min(44, S[i].len * 1.7);
+  // film grain: a small tile of noise, moved at 12 frames a second like a projector, not every frame
+  const nz = document.createElement('canvas'); nz.width = nz.height = 192; { const q = nz.getContext('2d'), im = q.createImageData(192, 192); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } q.putImageData(im, 0, 0); }
+  const grain = x.createPattern(nz, 'repeat'); let gOff = [0, 0], gT = 0;
+  const room = (a) => { const gr = x.createRadialGradient(vw / 2, vh * .46, 0, vw / 2, vh * .46, Math.max(vw, vh) * .62); gr.addColorStop(0, `rgba(19,19,21,${a})`); gr.addColorStop(.58, `rgba(11,11,12,${a})`); gr.addColorStop(1, `rgba(6,6,7,${a})`); return gr; };
+  pw.style.background = 'transparent';
   const cl = v => Math.max(0, Math.min(1, v)), sio = v => .5 - .5 * Math.cos(Math.PI * cl(v)), so = v => Math.sin(Math.PI / 2 * cl(v)), eo = v => 1 - Math.pow(1 - cl(v), 3), ei = v => cl(v) * cl(v);
-  // one thing moves at a time, and each settles before the next begins. Real seconds:
-  const B = { flare: [.35, .95], drop: [.95, 1.5], strike: 1.5, line: [1.5, 3.0], cap: [2.7, 3.2], ride: [3.15, 3.95], out: [3.95, 4.4], fold: [4.25, 5.15], frame: [4.75, 5.55], veil: [5.35, 5.9], walk: 5.45, end: 6.0 };
+  // the beats, in real seconds. One thing moves at a time, and every movement is allowed to come fully to rest.
+  const B = { flare: [.9, 2.0], drop: [2.0, 2.7], strike: 2.7, line: [2.7, 5.2], cap: [4.9, 5.9], ride: [6.0, 7.2], out: [7.4, 8.2], fold: [8.0, 9.6], frame: [8.7, 10.1], veil: [9.9, 10.7], walk: 10.0, end: 10.8 };
   const at = (k, t) => (t - B[k][0]) / (B[k][1] - B[k][0]);
-  // when the front of the line passes each scene (the line runs out on a sine, so invert it)
-  const reach = tiles.length && Math.max(d0[0] - L, R - d0[0]), passT = i => { const p = tx(i), f = cl(Math.abs(p - d0[0]) / (p < d0[0] ? d0[0] - L : R - d0[0])); return B.line[0] + Math.asin(f) * 2 / Math.PI * (B.line[1] - B.line[0]); };
-  const PT = S.map((_, i) => passT(i)), order = S.map((_, i) => i).sort((p, q) => PT[p] - PT[q]); let nextTick = 0;
-  let t = 0, last = performance.now(), landed = false, folded = false, entered = false, done = false;
-  const skip = () => { if (t < B.walk - .1) speed = 6; };
-  addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
-  if (still) t = B.walk - .05;
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt * speed; x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
-    // the dark, with the machines showing through wherever their frames have been drawn
-    const op = tiles.map((_, i) => sio((t - B.frame[0] - i * .06) / (B.frame[1] - B.frame[0]))), veil = 1 - sio(at('veil', t));
-    x.fillStyle = `rgba(10,10,11,${veil.toFixed(3)})`; x.beginPath(); x.rect(0, 0, vw, vh); tiles.forEach((tl, i) => { if (op[i] > 0) x.rect(tl.x + tl.w, tl.y, -tl.w, tl.h * op[i]); }); x.fill('evenodd');
-    const lineVis = cl((t - B.strike) / .3) * (1 - sio(at('fold', t)));
-    // light coming up through the table under the line, the way a lightbox glows
-    if (lineVis > 0) { const gr = x.createRadialGradient(vw / 2, ly, 0, vw / 2, ly, vw * .5); gr.addColorStop(0, `rgba(232,232,228,${(.055 * lineVis).toFixed(3)})`); gr.addColorStop(1, 'rgba(232,232,228,0)');
-      x.save(); x.translate(0, ly); x.scale(1, .22); x.translate(0, -ly); x.fillStyle = gr; x.fillRect(0, ly - vw * .5, vw, vw); x.restore(); }
-    // 1. the dot breathes, swells, then falls, and strikes
-    const swell = sio(at('flare', t)) * (1 - ei((t - B.drop[0]) / .25)), fall = ei(at('drop', t)), my0 = d0[1] + (ly - d0[1]) * fall;
-    if (!landed && t >= B.strike) { landed = true; SFX.boot(); setTimeout(() => SFX.ambience(mode), 700); }
-    mEl.style.transform = `translateY(${(-40 * sio((t - 1.1) / 1.2)).toFixed(1)}px)`; mEl.style.opacity = (1 - sio(at('out', t))).toFixed(3);
-    // 2. the line runs out both ways, fast at the strike and gliding to rest; each scene's tick rises behind it
+  let started = false, t = 0, last = performance.now(), landed = false, folded = false, entered = false, done = false, speed = 1, G = null;
+  function setup() {
+    const dr = dot.getBoundingClientRect(), d0 = [dr.left + dr.width / 2, dr.top + dr.height / 2], rd = dr.width / 2; dot.style.visibility = 'hidden'; dot.style.animation = 'none';
+    booting = false; bootT = 0; reveal = 1; flightFrom = null; inRoom = true; roomHover = -1; CAM = { a: overview(), b: overview(), e: 1, dur: 1 }; MODES.forEach(m => renderInto(m.id, .5));
+    const sr = cv.getBoundingClientRect(), tiles = roomLayout().map(T => ({ x: sr.left + T.x, y: sr.top + T.y, w: T.w, h: T.h })), here = MODES.findIndex(m => m.id === mode);
+    const L = vw * .13, R = vw * .87, ly = d0[1] + 74, tot = S.reduce((a, q) => a + q.len, 0), cum = [0]; S.forEach(q => cum.push(cum[cum.length - 1] + q.len));
+    const tx = i => L + (cum[i] + S[i].len / 2) / tot * (R - L);
+    const passT = i => { const p = tx(i), f = cl(Math.abs(p - d0[0]) / (p < d0[0] ? d0[0] - L : R - d0[0])); return B.line[0] + Math.asin(f) * 2 / Math.PI * (B.line[1] - B.line[0]); };
+    const PT = S.map((_, i) => passT(i)), order = S.map((_, i) => i).sort((p, q) => PT[p] - PT[q]);
+    const capA = `The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written`, capB = 'the whole script, in light';
+    G = { d0, rd, tiles, here, L, R, ly, tx, hereX: tx(CUR), th: i => 8 + Math.min(50, S[i].len * 1.9), PT, order, nextTick: 0, capA, capB }; }
+  const esc = e => { if (e.key === 'Escape' && t < B.walk - .1) { e.preventDefault(); e.stopPropagation(); speed = 5; } };
+  function start() { if (started) return; started = true; pw.classList.add('playing'); setup(); addEventListener('keydown', esc, true); if (still) t = B.walk - .05; last = performance.now(); }
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (started) t += dt * speed;
+    x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, vw, vh);
+    const veil = started ? 1 - sio(at('veil', t)) : 1;
+    // the dark room, with the machines showing through wherever their frames have been drawn
+    x.fillStyle = room(veil.toFixed(3)); x.beginPath(); x.rect(0, 0, vw, vh);
+    const op = G ? G.tiles.map((_, i) => sio((t - B.frame[0] - i * .09) / (B.frame[1] - B.frame[0] - .45))) : [];
+    if (G) G.tiles.forEach((tl, i) => { if (op[i] > 0) x.rect(tl.x + tl.w, tl.y, -tl.w, tl.h * op[i]); }); x.fill('evenodd');
+    if ((gT += dt) > 1 / 12) { gT = 0; gOff = [Math.random() * 192, Math.random() * 192]; }
+    x.save(); x.globalAlpha = .045 * veil; x.globalCompositeOperation = 'overlay'; x.translate(gOff[0], gOff[1]); x.fillStyle = grain; x.fillRect(-gOff[0], -gOff[1], vw, vh); x.restore();
+    if (!started) { requestAnimationFrame(frame); return; }
+    const { d0, rd, tiles, here, L, R, ly, tx, hereX, th, PT, order } = G;
+    const lineVis = cl((t - B.strike) / .5) * (1 - sio(at('fold', t)));
+    // the light table: a low glow under the line that swells with it
+    if (lineVis > 0) { const gr = x.createRadialGradient(vw / 2, ly, 0, vw / 2, ly, vw * .5); gr.addColorStop(0, `rgba(236,236,230,${(.07 * lineVis * so(at('line', t))).toFixed(3)})`); gr.addColorStop(1, 'rgba(236,236,230,0)');
+      x.save(); x.translate(0, ly); x.scale(1, .2); x.translate(0, -ly); x.fillStyle = gr; x.fillRect(0, ly - vw * .5, vw, vw); x.restore(); }
+    // 1. the dot breathes in, swells, then falls, and strikes
+    const swell = sio(at('flare', t)) * (1 - ei((t - B.drop[0]) / .35)), fall = ei(at('drop', t)), my0 = d0[1] + (ly - d0[1]) * fall;
+    if (!landed && t >= B.strike) { landed = true; SFX.boot(); setTimeout(() => SFX.ambience(mode), 900); }
+    const rise = sio((t - 2.4) / 2.2); mEl.style.transform = `translateY(${(-48 * rise).toFixed(1)}px)`; mEl.style.letterSpacing = `${(-.01 + .035 * rise).toFixed(4)}em`; mEl.style.opacity = (1 - sio(at('out', t))).toFixed(3);
+    // 2. the line glides out both ways and comes to rest; each scene's tick rises behind it, with its reflection in the glass
     const run = so(at('line', t)), a0 = d0[0] - (d0[0] - L) * run, a1 = d0[0] + (R - d0[0]) * run;
-    const segF = k => sio((t - B.fold[0] - k * .05) / (B.fold[1] - B.fold[0])), segOf = i => Math.min(5, Math.floor((tx(i) - L) / (R - L) * 6));
+    const segF = k => sio((t - B.fold[0] - k * .08) / (B.fold[1] - B.fold[0] - .4)), segOf = i => Math.min(5, Math.floor((tx(i) - L) / (R - L) * 6));
     const mapX = (px, k) => { const tl = tiles[k], s0 = L + k / 6 * (R - L), s1 = L + (k + 1) / 6 * (R - L), f = segF(k); return px + ((tl.x + (px - s0) / (s1 - s0) * tl.w) - px) * f; }, mapY = k => ly + (tiles[k].y - ly) * segF(k);
     if (t > B.strike && segF(5) < 1) { x.lineCap = 'round';
-      const seg = (k, glow) => { const f = segF(k), s0 = Math.max(a0, L + k / 6 * (R - L) + 4 * f), s1 = Math.min(a1, L + (k + 1) / 6 * (R - L) - 4 * f); if (s1 <= s0) return; x.beginPath(); x.moveTo(mapX(s0, k), mapY(k)); x.lineTo(mapX(s1, k), mapY(k)); x.stroke(); };
-      x.strokeStyle = 'rgba(232,232,228,.10)'; x.lineWidth = 7; for (let k = 0; k < 6; k++) seg(k);           // the soft light around the line
-      x.strokeStyle = 'rgba(244,244,240,.95)'; x.lineWidth = 1.2; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 9; for (let k = 0; k < 6; k++) seg(k); x.shadowBlur = 0;
-      for (let i = 0; i < N; i++) { const k = segOf(i), f = segF(k), rise = eo((t - PT[i]) / .5); if (rise <= 0 || f >= 1) continue; const px = mapX(tx(i), k), py = mapY(k), h = th(i) * rise * (1 - f);
-        const wr = i < WRITTEN, al = (wr ? .9 : .42) * (1 - f);
-        x.strokeStyle = `rgba(232,232,228,${al.toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py - h); x.lineTo(px, py); x.stroke();
-        // its reflection in the glass, shorter and fading downwards
-        const rg = x.createLinearGradient(0, py, 0, py + h * .55); rg.addColorStop(0, `rgba(232,232,228,${(al * .28).toFixed(3)})`); rg.addColorStop(1, 'rgba(232,232,228,0)'); x.strokeStyle = rg; x.beginPath(); x.moveTo(px, py + 3); x.lineTo(px, py + 3 + h * .55); x.stroke(); }
-      while (nextTick < order.length && t >= PT[order[nextTick]]) { const i = order[nextTick++]; if (speed < 2) SFX.tick(.15 + (i / N) * .7, .32); } }
-    // the caption rises into place under the line, and is held long enough to read
-    const cap = sio(at('cap', t)) * (1 - sio(at('out', t))); if (cap > 0) { x.globalAlpha = cap; x.font = '400 12.5px "DM Sans"'; x.textAlign = 'center'; x.fillStyle = '#9a9a9e';
-      x.fillText(`The Archive  ·  draft 3  ·  ${WRITTEN} of ${N} scenes written`, vw / 2, ly + 62 + 6 * (1 - cap)); x.fillStyle = '#5c5c60'; x.font = 'italic 400 17px "Instrument Serif"'; x.fillText('the whole script, in light', vw / 2, ly + 86 + 6 * (1 - cap)); x.globalAlpha = 1; }
-    // 3. each piece of the line becomes the top of a machine; its sides come down, and the machine is there inside
-    tiles.forEach((tl, i) => { const e = op[i], al = 1 - sio((t - B.veil[0]) / .5); if (e <= 0 || al <= 0) return; x.strokeStyle = i === here ? `rgba(240,86,31,${al.toFixed(3)})` : `rgba(232,232,228,${(.75 * al).toFixed(3)})`; x.lineWidth = 1;
+      const seg = k => { const f = segF(k), s0 = Math.max(a0, L + k / 6 * (R - L) + 4 * f), s1 = Math.min(a1, L + (k + 1) / 6 * (R - L) - 4 * f); if (s1 <= s0) return; x.beginPath(); x.moveTo(mapX(s0, k), mapY(k)); x.lineTo(mapX(s1, k), mapY(k)); x.stroke(); };
+      x.strokeStyle = 'rgba(236,236,230,.07)'; x.lineWidth = 12; for (let k = 0; k < 6; k++) seg(k);
+      x.strokeStyle = 'rgba(236,236,230,.13)'; x.lineWidth = 5; for (let k = 0; k < 6; k++) seg(k);
+      x.strokeStyle = 'rgba(248,248,244,.96)'; x.lineWidth = 1.2; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 10; for (let k = 0; k < 6; k++) seg(k); x.shadowBlur = 0;
+      // the two bright ends of the line while it is still running, like the ends of a filament
+      if (run < 1) [a0, a1].forEach(e => { const gg = x.createRadialGradient(e, ly, 0, e, ly, 16); gg.addColorStop(0, `rgba(255,255,255,${(.7 * (1 - run)).toFixed(3)})`); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(e - 16, ly - 16, 32, 32); });
+      for (let i = 0; i < N; i++) { const k = segOf(i), f = segF(k), rs = sio((t - PT[i]) / .9); if (rs <= 0 || f >= 1) continue; const px = mapX(tx(i), k), py = mapY(k), h = th(i) * rs * (1 - f);
+        const al = (i < WRITTEN ? .88 : .38) * (1 - f) * cl(rs * 1.5);
+        x.strokeStyle = `rgba(236,236,230,${al.toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py - h); x.lineTo(px, py); x.stroke();
+        if (i < WRITTEN) { x.fillStyle = `rgba(236,236,230,${(al * .9).toFixed(3)})`; x.beginPath(); x.arc(px, py - h, 1.1, 0, 7); x.fill(); }
+        const rg = x.createLinearGradient(0, py, 0, py + h * .6); rg.addColorStop(0, `rgba(236,236,230,${(al * .26).toFixed(3)})`); rg.addColorStop(1, 'rgba(236,236,230,0)'); x.strokeStyle = rg; x.beginPath(); x.moveTo(px, py + 3); x.lineTo(px, py + 3 + h * .6); x.stroke(); }
+      while (G.nextTick < order.length && t >= PT[order[G.nextTick]]) { const i = order[G.nextTick++]; if (speed < 2) SFX.tick(.15 + (i / N) * .7, .28); } }
+    // the caption, letter by letter, held long enough to read twice
+    const capIn = at('cap', t), capOut = 1 - sio(at('out', t));
+    if (capIn > 0 && capOut > 0) { x.textAlign = 'left'; const line = (txt, font, col, y, t0) => { x.font = font; const w = x.measureText(txt).width; let cx = vw / 2 - w / 2;
+        for (let j = 0; j < txt.length; j++) { const ch = txt[j], cw = x.measureText(ch).width, a = sio((capIn * 1.6 - t0) * 3 - j / txt.length * 2.2) * capOut; if (a > 0) { x.globalAlpha = a; x.fillStyle = col; x.fillText(ch, cx, y + 5 * (1 - a)); } cx += cw; } x.globalAlpha = 1; };
+      line(G.capA, '400 12.5px "DM Sans"', '#9a9a9e', ly + 74, 0); line(G.capB, 'italic 400 19px "Instrument Serif"', '#6a6a6e', ly + 100, .35); }
+    // 3. each piece of the line lifts and becomes the top of a machine; its sides come down, and the machine is there inside
+    tiles.forEach((tl, i) => { const e = op[i], al = 1 - sio((t - B.veil[0]) / .6); if (e <= 0 || al <= 0) return; x.strokeStyle = i === here ? `rgba(240,86,31,${al.toFixed(3)})` : `rgba(236,236,230,${(.7 * al).toFixed(3)})`; x.lineWidth = 1;
       x.beginPath(); x.moveTo(tl.x, tl.y + tl.h * e); x.lineTo(tl.x, tl.y); x.lineTo(tl.x + tl.w, tl.y); x.lineTo(tl.x + tl.w, tl.y + tl.h * e); if (e > .99) x.lineTo(tl.x, tl.y + tl.h); x.stroke(); });
-    // the orange mark: falls, strikes, rides the line to your scene, then goes to the machine you will walk up to
-    const ride = sio(at('ride', t)), toTile = sio((t - B.fold[0] - .15) / (B.fold[1] - B.fold[0])), ht = tiles[here];
+    // the orange mark: breathes, falls, strikes, rides the line to your scene, then goes to the machine you will walk up to
+    const ride = sio(at('ride', t)), toTile = sio((t - B.fold[0] - .3) / (B.fold[1] - B.fold[0])), ht = tiles[here];
     let mx = d0[0] + (hereX - d0[0]) * ride, my = t < B.strike ? my0 : ly; mx += (ht.x + ht.w / 2 - mx) * toTile; my += (ht.y + ht.h / 2 - my) * toTile;
-    const ma = 1 - sio((t - B.veil[0]) / .35); if (ma > 0) { const since = t - B.strike, r = rd * (t < B.strike ? 1 + .9 * swell : 1 + .7 * Math.exp(-since * 6));
-      x.globalAlpha = ma; x.fillStyle = '#F0561F'; x.shadowColor = '#F0561F'; x.shadowBlur = t < B.strike ? 8 + 22 * swell : 6 + 24 * Math.exp(-since * 3); x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.shadowBlur = 0;
-      if (since > 0 && since < 1.1) { const k = eo(since / 1.1); x.strokeStyle = `rgba(240,86,31,${(.8 * (1 - k)).toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.ellipse(mx, my, rd + k * 90, (rd + k * 90) * .28, 0, 0, 7); x.stroke(); }   // the strike rings out across the table, once
+    const ma = 1 - sio((t - B.veil[0]) / .5); if (ma > 0) { const since = t - B.strike, breathe = t < B.flare[0] ? .12 * Math.sin(t * 3) : 0, r = rd * (t < B.strike ? 1 + breathe + .9 * swell : 1 + .6 * Math.exp(-since * 4));
+      x.globalAlpha = ma; x.fillStyle = '#F0561F'; x.shadowColor = '#F0561F'; x.shadowBlur = t < B.strike ? 10 + 26 * swell : 8 + 26 * Math.exp(-since * 2); x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.shadowBlur = 0;
+      if (since > 0 && since < 1.8) { [0, .35].forEach(d => { const k = eo((since - d) / 1.45); if (k <= 0) return; x.strokeStyle = `rgba(240,86,31,${(.7 * (1 - k) * (d ? .5 : 1)).toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.ellipse(mx, my, rd + k * 120, (rd + k * 120) * .26, 0, 0, 7); x.stroke(); }); }   // the strike rings out across the table
       x.globalAlpha = 1; }
     if (!folded && t >= B.fold[0]) { folded = true; SFX.room(1); }
-    // 4. walk up to the machine; the rest of the instrument comes up around it
-    if (!entered && t >= B.walk) { entered = true; ip = 0; SFX.prime(mode); go(mode); CAM.dur = speed > 2 ? 1 : 1.8; document.body.classList.remove('booting'); }
-    if (!done && t >= B.end) { done = true; removeEventListener('pointerdown', skip, true); removeEventListener('keydown', skip, true); pw.remove(); setTimeout(() => SUP.hi(), 1200); return; }
+    // 4. walk up to the machine, slowly; the rest of the instrument comes up around it
+    if (!entered && t >= B.walk) { entered = true; ip = 0; SFX.prime(mode); go(mode); CAM.dur = speed > 2 ? 1.2 : 2.2; document.body.classList.remove('booting'); }
+    if (!done && t >= B.end) { done = true; removeEventListener('keydown', esc, true); pw.remove(); setTimeout(() => SUP.hi(), 1800); return; }
     requestAnimationFrame(frame); }
-  requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  return { start }; }
 
 /* ---------- modes, reveal, sound toggle ---------- */
 let reveal = 1, revealDur = .5;
@@ -1214,9 +1238,10 @@ Promise.race([Promise.allSettled(['400 12px "DM Sans"', '400 12px "DM Mono"', '4
   const pw = document.getElementById('power');
   if (Q.get('power') === '0') { pw.remove(); bootT = 9; power = 1; sweep = 1; paintKnobs(); SUP.hi(); return; }
   booting = true; power = 0; sweep = 0; paintKnobs(); document.body.classList.add('booting');
-  const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go); SFX.unlock(); intro(pw); };
+  const OP = intro(pw);
+  const go = () => { if (!booting) return; removeEventListener('keydown', go, true); pw.removeEventListener('pointerdown', go); SFX.unlock(); OP.start(); };
   addEventListener('keydown', go, true); pw.addEventListener('pointerdown', go);
-  setTimeout(go, 6000); });   // never leave it looking stuck: power on by itself (silently, if nobody has clicked yet)
+  setTimeout(go, 9000); });   // never leave it looking stuck: power on by itself (silently, if nobody has clicked yet)
 </script>
 </body>
 </html>

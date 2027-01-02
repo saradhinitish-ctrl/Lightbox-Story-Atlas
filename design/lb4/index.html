@@ -268,7 +268,7 @@ footer .knob{transition:opacity .4s,background .25s}
   setTimeout(() => { const s = document.querySelector('#power .s'); if (s && !window.__lbStarted) s.textContent = 'could not start: the main script did not load'; }, 8000);
 </script>
 <script type="module">
-import { createPrint } from './print3d.js';
+import { createPrint } from './print3d.js?v=10';
 import * as SFX from './sound.js';
 
 /* ---------- the story, as data (sample; not a real script) ---------- */
@@ -380,10 +380,12 @@ function paintKnobs() {
 const cv = document.getElementById('cv'), stage = document.getElementById('stage'); let g = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const GL = document.createElement('canvas'), gg = GL.getContext('2d');
-function fit() { const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); GL.width = Math.ceil(W / 4); GL.height = Math.ceil(H / 4); }
+let DPRMAX = Math.min(2, devicePixelRatio), slowT = 0, frameAvg = 16;
+function fit() { const r = stage.getBoundingClientRect(); DPR = DPRMAX; W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); GL.width = Math.ceil(W / 5); GL.height = Math.ceil(H / 5); }
 // phosphor: a soft bloom of the line work, so the drawing sits on a lit display rather than on paper
 const GLOW = { atlas: .55, develop: .6, write: .3, visuals: .32, sequence: .55, breakdown: .14 };
-function bloom() { gg.clearRect(0, 0, GL.width, GL.height); gg.filter = 'blur(2.2px)'; gg.drawImage(cv, 0, 0, GL.width, GL.height); gg.filter = 'none';
+let bloomN = 0;
+function bloom() { if (bloomN++ % 2 === 0 || !settled()) { gg.clearRect(0, 0, GL.width, GL.height); gg.filter = 'blur(1.8px)'; gg.drawImage(cv, 0, 0, GL.width, GL.height); gg.filter = 'none'; }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = GLOW[mode] * (.35 + .65 * power); g.imageSmoothingQuality = 'high'; g.drawImage(GL, 0, 0, cv.width, cv.height); g.restore(); }
 const C = { line: '#E8E8E4', dim: '#77777A', faint: '#2A2A2D', mid: '#4A4A4E', sig: '#F0561F', bg: '#0A0A0B' };
 const ln = (x0, y0, x1, y1, c = C.line, w = 1) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
@@ -738,9 +740,9 @@ const camNow = () => CAM.e >= 1 ? CAM.b : camAt(CAM.a, CAM.b, CAM.e);
 function go(m) { if (booting) return; TOUR.close(true); if (m !== mode) TOUR.cancel();
   if (m === mode && settled()) return;
   const from = CAM.b ? camNow() : focusOf(mode), same = m === mode;
-  flightFrom = inRoom ? null : mode; if (!same) { MODES.forEach(x => { if (x.id !== m && x.id !== mode) renderInto(x.id, .5); }); setMode(m); ip = 0; } else { SFX.room(0); if (m === 'write') SFX.prime('write'); }
+  flightFrom = inRoom ? null : mode; if (!same) { if (!inRoom) renderInto(mode, .6); MODES.forEach(x => { if (!BUF[x.id]) renderInto(x.id, .5); }); setMode(m); ip = 0; } else { SFX.room(0); if (m === 'write') SFX.prime('write'); }
   CAM = { a: from, b: focusOf(m), e: 0, dur: inRoom ? 1.15 : 1.6 }; inRoom = false; roomHover = -1; document.body.classList.remove('inroom'); markMachine(); }
-function openRoom() { if (booting || inRoom) return; TOUR.close(true); TOUR.cancel(); flightFrom = null; MODES.forEach(x => renderInto(x.id, .5));
+function openRoom() { if (booting || inRoom) return; TOUR.close(true); TOUR.cancel(); flightFrom = null; renderInto(mode, .6); MODES.forEach(x => { if (!BUF[x.id]) renderInto(x.id, .5); });
   CAM = { a: camNow(), b: overview(), e: 0, dur: 1.05 }; inRoom = true; roomHover = MODES.findIndex(x => x.id === mode); document.body.classList.add('inroom'); markMachine();
   SFX.room(1); SUP.room(); }
 document.getElementById('roomB').onclick = () => inRoom ? go(mode) : openRoom();
@@ -787,7 +789,7 @@ function drawRoom() {
   const c = camNow(), L = roomLayout(), labA = Math.max(0, Math.min(1, (2.1 - c.s) / 1.0)), cur = MODES.findIndex(x => x.id === mode);
   // keep the machines live: the one you are going to every frame, the others in turn
   const sharp = m => Math.min(1, Math.max(.5, c.s * L[0].w / W + .08));   // render each live machine at the size it is on screen
-  renderInto(mode, sharp(mode)); if (flightFrom && flightFrom !== mode && CAM.e < 1) renderInto(flightFrom, sharp(flightFrom)); if (++roomRR % 2 === 0) { const k = MODES[(roomRR / 2) % 6 | 0].id; if (k !== mode) renderInto(k, .5); }
+  renderInto(mode, CAM.e < .85 ? Math.min(.6, sharp(mode)) : sharp(mode)); if (inRoom && CAM.e >= 1 && ++roomRR % 6 === 0) { const k = MODES[(roomRR / 6) % 6 | 0].id; if (k !== mode) renderInto(k, .5); }
   if (labA > 0) { g.globalAlpha = labA ** 3; txt('the room', 64, 44, { f: 'italic 400 24px "Instrument Serif"', c: C.line }); txt('six machines, one script  ·  the orange mark is the scene you are on, in every machine', 160, 43, { c: C.dim, f: '400 12px "DM Sans"' });
     txt('click one, or press 1 – 6', W - 64, 43, { a: 'right', c: C.mid, f: '400 11px "DM Sans"' }); g.globalAlpha = 1; }
   L.forEach((T, i) => { const X = (T.x - c.cx) * c.s + W / 2, Y = (T.y - c.cy) * c.s + H / 2, w = T.w * c.s, h = T.h * c.s, m = MODES[i].id;
@@ -927,7 +929,7 @@ const DESK = (() => {
   const KEYS = `<section><h4>keys</h4><div class="keys"><kbd>esc</kbd><span>the room</span><kbd>1–6</kbd><span>go to a machine</span><kbd>Q W E R</kbd><span>pick a dial</span><kbd>← →</kbd><span>turn it</span><kbd>?</kbd><span>this desk</span><kbd>M</kbd><span>sound</span></div></section>`;
   let fr = 0;
   // a live miniature of the machine, numbered like an operator's manual
-  function draw() { if (!open || inRoom || !map.isConnected || fr++ % 2) return; const bw = map.clientWidth, bh = Math.round(bw * H / W); if (!bw) return;
+  function draw() { if (!open || inRoom || !map.isConnected || fr++ % 4) return; const bw = map.clientWidth, bh = Math.round(bw * H / W); if (!bw) return;
     if (map.width !== bw * DPR) { map.width = bw * DPR; map.height = bh * DPR; map.style.height = bh + 'px'; }
     const sc = bw / W; mg.setTransform(DPR, 0, 0, DPR, 0, 0); mg.fillStyle = '#08080a'; mg.fillRect(0, 0, bw, bh); mg.drawImage(cv, 0, 0, bw, bh);
     mg.save(); mg.scale(sc, sc); if (mode === 'atlas' && P) { const r = stageRect('plate'); mg.drawImage(P.el, r[0] + 8, r[1] + 8, r[2] - 16, r[3] - 16); } if (mode === 'write') paintPage(mg); mg.restore();
@@ -1214,7 +1216,9 @@ function touchFrame(dt) {
 /* ---------- the loop ---------- */
 let last = performance.now(), lastSel = -1, power = 1, booting = false, bootT = 0;
 const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; pluck += dt;
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; t += dt; pluck += dt;
+  if (!document.hidden && raw < 200) { frameAvg += (raw - frameAvg) * .05; slowT = frameAvg > 21 && t > 4 && !booting ? slowT + dt : 0;
+    if (slowT > 1.2 && DPRMAX > 1) { DPRMAX = Math.max(1, +(DPRMAX - .35).toFixed(2)); slowT = 0; frameAvg = 16; fit(); if (P && P.quality) P.quality(DPRMAX); } }
   ease = 1 - Math.exp(-dt * (mode === 'breakdown' && ip < 1 ? 5 : 8)); if (ip < 1 && CAM.e > .2 && !inRoom) ip = Math.min(1, ip + dt / 1.4);   // the machine starts up as the camera arrives
   const prevF = curF; curF += (CUR - curF) * (1 - Math.exp(-dt * 8)); if (Math.abs(CUR - curF) < .002) curF = CUR;
   if (!booting && bootT < 1.8) { bootT += dt; power = easeOut(bootT / 1.6); sweep = easeOut((bootT - .25) / 1.1); paintKnobs(); }

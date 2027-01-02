@@ -167,3 +167,16 @@ Sine easing is used throughout, so nothing snaps.
 ## Round 9: the six machines in the header
 - A header bar lists all six machines. Click one to fly to it, or press 1–6. The current machine is underlined in orange, and nothing is underlined while you are in the room.
 - The "n / 6" counter is gone, since the bar shows the same thing. Below 1380 px wide, the draft line shortens to the day.
+
+## Round 10: smoothness
+Measured in headless Chromium with software GL, at 1440×900 @2×:
+- switching machines went from 3 fps (567 ms worst frame) to 40–50 fps (33–83 ms);
+- a machine at rest went from 4 fps to 60 fps.
+
+Changes:
+- A switch no longer redraws all six machines on the spot. Only machines never drawn are drawn. The machine you leave is captured once and frozen, and only the destination is live, at 0.6 resolution until the last 15% of the move.
+- The room refreshes idle machines one at a time, every sixth frame, and only while the camera is still.
+- The bloom buffer is 1/5 scale and refreshed every other frame at rest.
+- The helper's mini-map draws every fourth frame.
+- The 3D plate renders at most at 1.5× pixel ratio. When nothing on it moves, it redraws once every six frames. Select, engrave and resize wake it.
+- Adaptive resolution: if frames average over 21 ms for 1.2 s (after the first 4 s), the canvas steps its pixel ratio down by 0.35, to no lower than 1, and the plate follows.

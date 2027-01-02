@@ -8,7 +8,7 @@ import { RoomEnvironment } from './lib/RoomEnvironment.js';
 const PW = 1536, PH = 1980, U = 1.5;                       // plate canvas, px
 export function createPrint(host) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = .9;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.append(renderer.domElement);
@@ -55,8 +55,9 @@ export function createPrint(host) {
   over.rotation.x = -Math.PI / 2; over.position.y = T + .25 + .004; scene.add(over);
   let geo = null;                                                     // layout of the last engraving, for picking and the overlay
   let lastArgs = [null, []], hov = -1;
+  var pokeT = 0; function poke() { pokeT = performance.now(); }
   function hover(i) { if (i === hov) return; hov = i; select(...lastArgs); }
-  function select(f, marks = []) {                                    // f: fractional scene index, eased by the caller; marks: scenes to stand out
+  function select(f, marks = []) { poke();                                    // f: fractional scene index, eased by the caller; marks: scenes to stand out
     lastArgs = [f, marks]; const o = ov.getContext('2d'); o.clearRect(0, 0, 1024, 1320); if (!geo || f == null) { ovt.needsUpdate = true; return; }
     if (hov >= 0 && hov < geo.n) { const b0 = geo.A0 + geo.cum[hov] / geo.tot * geo.SPAN, b1 = geo.A0 + geo.cum[hov + 1] / geo.tot * geo.SPAN;
       o.fillStyle = 'rgba(255,255,255,.1)'; o.beginPath(); o.arc(512, 560, 488, b0, b1); o.arc(512, 560, 66, b1, b0, true); o.closePath(); o.fill(); o.strokeStyle = 'rgba(255,255,255,.55)'; o.lineWidth = 2; o.beginPath(); o.arc(512, 560, 496, b0, b1); o.stroke(); }
@@ -81,7 +82,7 @@ export function createPrint(host) {
   }
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; scene.add(bed);
 
-  function engrave(data) { cut(SETS[1], { ...data, written: 0, in: () => false, rev: () => false }); cut(SETS[0], data); geo.written = data.written; }
+  function engrave(data) { poke(); cut(SETS[1], { ...data, written: 0, in: () => false, rev: () => false }); cut(SETS[0], data); geo.written = data.written; }
   function cut(S2, data) {
     colour = S2.colour; rough = S2.rough; normal = S2.normal;
     const h = height.getContext('2d'), c = colour.getContext('2d'), r = rough.getContext('2d');
@@ -155,23 +156,25 @@ export function createPrint(host) {
   let dayT = 1e9, dayF = 1e9, castT = -1;   // the day dial's scene count, followed continuously; the one cast track shown (-1: all)
   const frac = w => { if (!geo) return 2; const i = Math.max(0, Math.min(geo.n, Math.floor(w))), f = w - i, c = geo.cum[i] + (i < geo.n ? (geo.cum[i + 1] - geo.cum[i]) * f : 0); return c / geo.tot * geo.SPAN / (Math.PI * 2); };
   const setDay = w => { dayT = w; if (dayF > 1e8) dayF = geo ? geo.n : w; }, setCast = t => { castT = t; };
-  function resize() { const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  function resize() { poke(); const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
     const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max((H / 2 + .9) / th, (W / 2 + .9) / th / camera.aspect); camera.position.set(0, d * .985, d * .17); camera.lookAt(0, 0, .2); base.copy(camera.position); }
   const base = new THREE.Vector3(), lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const tilt = (x, y) => { lean.tx = x; lean.ty = y; };   // -1..1 across the plate; the camera moves a little, so the raking light slides over the grooves
   new ResizeObserver(resize).observe(host);
-  let raf = 0, lastF = 0; const t0 = performance.now(); 
+  let raf = 0, lastF = 0, lastPow = -1, lastLight = -1, idleN = 0; const t0 = performance.now(); 
   function frame(now) {
     const dt = Math.min(.05, (now - (lastF || now)) / 1000); lastF = now; const k = 1 - Math.exp(-dt * 5.5), dd = dayT - dayF; dayF += dd * k; U_.uDay.value = dayF >= geo?.n - .001 ? 2 : frac(dayF); U_.uHeat.value += (Math.min(1, Math.abs(dd) * 1.6) - U_.uHeat.value) * (1 - Math.exp(-dt * 8));
     lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 5)); lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 5)); if (base.y) { camera.position.set(base.x + lean.x * base.y * .035, base.y, base.z + lean.y * base.y * .03); camera.lookAt(0, 0, .2); }
     const cw = U_.uCast.value; for (let t = 0; t < 8; t++) cw[t] += ((castT < 0 || castT === t ? 1 : 0) - cw[t]) * (1 - Math.exp(-dt * (3.5 + t * .8)));
     const a = -2.6 + state.light * 2.2 + Math.sin((now - t0) / 7000) * .03;                  // the light swings across the plate; it stays low, raking
     key.position.set(Math.cos(a) * 40, 9 + state.light * 4, Math.sin(a) * 40 * .6 - 8); key.intensity = (2.6 + state.light) * state.power; scene.environmentIntensity = .35 * (.12 + .88 * state.power);
-    renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);
+    const moving = Math.abs(dd) > 1e-3 || Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) > 1e-3 || U_.uHeat.value > .01 || cw.some((w, t) => Math.abs((castT < 0 || castT === t ? 1 : 0) - w) > .002) || Math.abs(state.power - lastPow) > .002 || state.light !== lastLight || now - pokeT < 900;
+    lastPow = state.power; lastLight = state.light; if (moving || ++idleN % 6 === 0) renderer.render(scene, camera); if (raf) raf = requestAnimationFrame(frame);
   }
   resize();
   const start = () => { if (!raf) raf = requestAnimationFrame(frame); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
   start();
   const once = () => { if (!raf) frame(performance.now()); };   // one frame while asleep, for the room's picture of the atlas
-  return { engrave, select, pick, state, resize, start, stop, once, setDay, setCast, tilt, hover, el: renderer.domElement };
+  const quality = d => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, d)); resize(); };
+  return { quality, engrave, select, pick, state, resize, start, stop, once, setDay, setCast, tilt, hover, el: renderer.domElement };
 }
